@@ -1,0 +1,32 @@
+{
+  "name": "@creator/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "build": "expo export",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint app",
+    "test": "vitest run",
+    "test:unit": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@creator/api-types": "workspace:*",
+    "@expo/metro-runtime": "~55.0.12",
+    "expo": "~55.0.32",
+    "expo-linking": "~55.0.17",
+    "expo-router": "^55.0.18",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.23.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.18",
+    "@types/react-dom": "~19.2.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Creator Membership",
+    "slug": "creator-membership",
+    "scheme": "creator-membership",
+    "platforms": ["ios", "android"],
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": ["expo-router"]
+  }
+}
