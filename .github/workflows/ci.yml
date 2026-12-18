@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: creator_membership
+          POSTGRES_USER: creator
+          POSTGRES_PASSWORD: creator
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U creator -d creator_membership"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://creator:creator@localhost:5432/creator_membership
+      SHADOW_DATABASE_URL: postgresql://creator:creator@localhost:5432/creator_membership_shadow
+      REDIS_URL: redis://localhost:6379
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      S3_BUCKET: creator-media
+      LOG_LEVEL: info
+      APP_ENV: local
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: pnpm/action-setup@v4.0.0
+        with:
+          version: 10.18.3
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build real MinIO server
+        run: |
+          curl -L --fail --retry 3 -o /tmp/go.tar.gz https://go.dev/dl/go1.25.5.linux-amd64.tar.gz
+          tar -C /tmp -xzf /tmp/go.tar.gz
+          curl -L --fail --retry 3 -o /tmp/minio-src.tar.gz https://github.com/minio/minio/archive/refs/tags/RELEASE.2025-10-15T17-29-55Z.tar.gz
+          mkdir -p /tmp/minio-src
+          tar -C /tmp/minio-src --strip-components=1 -xzf /tmp/minio-src.tar.gz
+          cd /tmp/minio-src
+          /tmp/go/bin/go build -tags kqueue -trimpath -o /tmp/minio .
+      - name: Start and verify real MinIO
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin
+        run: |
+          mkdir -p /tmp/minio-data
+          /tmp/minio server /tmp/minio-data --address ':9000' --console-address ':9001' >/tmp/minio.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:9000/minio/health/live && break; sleep 1; done
+          curl -fsS http://localhost:9000/minio/health/live
+      - name: Verify MinIO S3 API
+        env:
+          AWS_ACCESS_KEY_ID: minioadmin
+          AWS_SECRET_ACCESS_KEY: minioadmin
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          python3 -m venv /tmp/awsvenv
+          /tmp/awsvenv/bin/pip install -q awscli
+          /tmp/awsvenv/bin/aws --endpoint-url http://localhost:9000 s3 mb s3://creator-media
+          printf 'minio verification\n' >/tmp/minio-verification.txt
+          /tmp/awsvenv/bin/aws --endpoint-url http://localhost:9000 s3 cp /tmp/minio-verification.txt s3://creator-media/minio-verification.txt
+          /tmp/awsvenv/bin/aws --endpoint-url http://localhost:9000 s3 ls s3://creator-media/
+      - run: pnpm db:generate
+      - run: psql postgresql://creator:creator@localhost:5432/postgres -c 'CREATE DATABASE creator_membership_shadow;'
+      - run: pnpm db:deploy
+      - run: pnpm db:seed
+      - run: pnpm db:diff
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format
+      - run: pnpm test:unit
+      - run: pnpm test:int
+      - run: pnpm build
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 dir /repo --no-banner --exit-code 1
+      - run: pnpm security:secrets
+      - run: pnpm security:licenses
+      - run: pnpm security:audit
+      - run: pnpm openapi:gate
