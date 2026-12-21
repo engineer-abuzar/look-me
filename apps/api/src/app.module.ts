@@ -10,6 +10,9 @@ import { PINO_REDACTION_PATHS } from './redaction.js';
 import { IdempotencyInterceptor } from './idempotency.interceptor.js';
 import { HttpMetricsInterceptor } from './http-metrics.interceptor.js';
 import { AccessTokenGuard, AuthController, AuthService } from './auth.js';
+import { AuthRepository } from './auth.repository.js';
+import { CLOCK } from './clock.token.js';
+import { SystemClock } from '@creator/domain';
 
 const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
 const prisma = createPrismaClient();
@@ -34,7 +37,9 @@ const prisma = createPrismaClient();
   providers: [
     { provide: REDIS, useValue: redis },
     { provide: PrismaClient, useValue: prisma },
+    { provide: CLOCK, useClass: SystemClock },
     AuthService,
+    AuthRepository,
     AccessTokenGuard,
     {
       provide: IdempotencyService,

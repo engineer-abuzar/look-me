@@ -1,18 +1,41 @@
 # Implementation Plan
 
+## M1 first vertical slice — registration and authentication
+
+**Status:** implemented locally; proceed to the next M1 vertical slice. Requirements covered: SRS FR-ACC-01/02/04; LLD §§3, 8.1, 8.4, 12.1.
+
+**Acceptance criteria and outcome**
+
+| Criterion                                                                                                 | Result                                                                                               |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Registration persists a local account, hashes passwords with Argon2id, enforces input and 18+ declaration | Implemented; HTTP integration verified                                                               |
+| Login applies constant-response invalid-credential behavior and account status checks                     | Implemented; HTTP integration verified                                                               |
+| 15-minute access token, 30-day hashed rotating refresh token, reuse detection and session revocation      | Implemented; normal and concurrent rotation/reuse HTTP scenarios passed                              |
+| Logout invalidates protected access and refresh                                                           | Implemented; HTTP integration verified                                                               |
+| Protected current-user endpoint uses signed server identity and ignores client role/user claims           | Implemented; HTTP integration verified                                                               |
+| Registration/sign-in/session restore/logout UI in web and mobile                                          | Implemented and connected to API; web uses tab session storage and mobile uses Expo SecureStore      |
+| Schema migration on authorized project PostgreSQL                                                         | Applied: `20261222000000_m1_auth_sessions`; no separate DB or reset                                  |
+| Relevant tests                                                                                            | API HTTP integrations 23/23; web 3; API config/redaction 3; API types 2. Mobile has no Vitest files. |
+
+**Security and implementation notes:** backend validation is authoritative; account existence is reported as a registration conflict, while unknown and incorrect login credentials share the same 401 response. Refresh secrets are not stored in plaintext. User status and session revocation are checked from PostgreSQL on protected requests. Redis rate limits use the LLD 10/minute threshold. `AUTH_ACCESS_TOKEN_SECRET` is mandatory (32+ bytes). CORS defaults to the local web origin and can be configured for deployment.
+
+**Known boundaries:** no external identity/age provider, age verification, email verification, creator onboarding, or admin auth/MFA was added. OD-04 remains open for provider selection; the 18+ form is a declaration only. Hosted CI/cloud checks were not run.
+
+**Next vertical slice:** authenticated creator onboarding creating a `PENDING_VERIFICATION` profile, with paid publishing and payout unavailable until the existing identity/KYC gate is satisfied.
+
 ## M0 closure follow-up (2026-12-21)
 
 HTTP idempotency, API/worker metrics, and the project schema migrations are implemented. The initially empty project database received the three checked-in migrations via `pnpm db:deploy`. 24 project-service integration tests passed (API 12, worker 11, rollback-only project ledger concurrency 1) against project PostgreSQL/Redis. Root unit (35), typecheck, lint, format and build passed. M0 is **COMPLETED — OWNER-APPROVED DEFERRALS**. The project owner authorized M1 progression, including acceptance of the incomplete Engineering Standards §9.2 item 13 first alerts (webhook backlog, outbox lag, `DEAD` jobs, ledger mismatch) as a known post-M0 operational follow-up. This does not claim those alerts are implemented or verified.
 
 ### Owner-Approved M0 Deferrals and Exceptions
 
-| Item | Classification | Future checkpoint |
-| --- | --- | --- |
-| Five-test Testcontainers ledger constraints suite | **DEFERRED — BEFORE M3** | Not run; preserve suite and concurrent-post test. Execute before M3 (Money). |
-| Two moderate `minimatch` advisories (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`; Expo 58 → `@expo/fingerprint@0.22.0` → `minimatch@10.2.6`) | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | Reassess before public production release; no incompatible override or dependency change. |
-| 96 Gitleaks findings under ignored `.pnpm-store/v11/files` | **ACCEPTED SCANNING-SCOPE EXCLUSION** | No values disclosed and no individual findings claimed cleared. Retain passing tracked/unignored source and Git-history results; routine source scans exclude ignored dependency cache. |
-| Hosted GitHub Actions CI | **NOT VERIFIED; DEFERRED — BEFORE MERGE** | No push, PR, or workflow triggered. Complete before merge/release. |
-| Existing test-only `LedgerTransaction` with key `test:constraints` | **ACKNOWLEDGED — NO ACTION** | No entries or balance impact; preserve it under the ledger runbook. |
+| Item                                                                                                                                          | Classification                               | Future checkpoint                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Five-test Testcontainers ledger constraints suite                                                                                             | **DEFERRED — BEFORE M3**                     | Not run; preserve suite and concurrent-post test. Execute before M3 (Money).                                                                                                            |
+| Two moderate `minimatch` advisories (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`; Expo 58 → `@expo/fingerprint@0.22.0` → `minimatch@10.2.6`) | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | Reassess before public production release; no incompatible override or dependency change.                                                                                               |
+| 96 Gitleaks findings under ignored `.pnpm-store/v11/files`                                                                                    | **ACCEPTED SCANNING-SCOPE EXCLUSION**        | No values disclosed and no individual findings claimed cleared. Retain passing tracked/unignored source and Git-history results; routine source scans exclude ignored dependency cache. |
+| Hosted GitHub Actions CI                                                                                                                      | **NOT VERIFIED; DEFERRED — BEFORE MERGE**    | No push, PR, or workflow triggered. Complete before merge/release.                                                                                                                      |
+| Existing test-only `LedgerTransaction` with key `test:constraints`                                                                            | **ACKNOWLEDGED — NO ACTION**                 | No entries or balance impact; preserve it under the ledger runbook.                                                                                                                     |
 
 These are owner-approved M0 policy exceptions, not passed checks and not amendments to SRS, HLD, LLD, or Engineering Standards.
 

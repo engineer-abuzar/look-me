@@ -1,5 +1,35 @@
 # Implementation Status
 
+## M1 first vertical slice — registration and authentication (2026-12-22)
+
+### Outcome
+
+**PASS locally — M1 registration, login, and session API are implemented against the existing local-credential architecture.** The slice covers SRS FR-ACC-01, FR-ACC-02, FR-ACC-04 and LLD §§3, 8.1, 8.4, 12.1. It does not implement external identity/age verification or creator onboarding. Those remain gated by existing decisions, including OD-04.
+
+### Delivered
+
+- `POST /v1/auth/register`: strict Zod validation, normalized unique email, 12–128 character password, explicit 18+ confirmation, Argon2id hash, and persisted local `AuthIdentity` plus `User`.
+- `POST /v1/auth/login`: Argon2id verification, consistent 401 for unknown email/wrong password, and rejection of suspended/deleted users.
+- `POST /v1/auth/refresh`: signed 15-minute HS256 access token with only `sub` and `sid` application claims, opaque 30-day rotating refresh token stored only as SHA-256 hash, and transactional one-time rotation. Reuse revokes every refresh token for that session.
+- `POST /v1/auth/logout`: idempotently revokes the refresh-token session; subsequent access and refresh requests fail.
+- `GET /v1/me`: verifies signature and expiry, checks current user status and active session in PostgreSQL on every request, and derives identity from the signed token. Client-supplied role/user headers do not grant access.
+- Redis rate limits are applied at 10 requests per minute by IP and normalized account for registration/login, and by IP/session owner for refresh.
+- Web routes provide registration and sign-in forms, loading/error states, age confirmation, session restoration and logout. Browser refresh tokens are held in tab-scoped session storage. Mobile provides the same journey and stores tokens with Expo SecureStore.
+- CORS is limited to the configured web origin (default `http://localhost:5173`). `AUTH_ACCESS_TOKEN_SECRET` is required and must be at least 32 bytes. `.env` remains untracked.
+
+### Database and tests
+
+- Applied migration `20261222000000_m1_auth_sessions` to the authorized existing `creator_membership` database. It adds the stable refresh-session id and index; existing rows receive their own id as the legacy session id. No database was created or reset.
+- API HTTP integration suite: **23/23 passed** against project PostgreSQL and Redis: 12 existing API regression tests and 11 M1 auth cases (valid/invalid/duplicate registration, age confirmation, unknown/wrong password, authenticated and expired access tokens, refresh rotation/reuse, concurrent refresh, logout, suspended user, independent users, rate limits, and forged identity/role headers). Test users were generated uniquely and cleaned by exact email after the run.
+- Web auth shell/client tests: **3 passed**. API config/redaction tests: **3 passed**. Shared API schema tests: **2 passed**. Mobile Vitest reports no test files; the Android Expo export passed.
+- Typecheck passed for API, web, and mobile. API Nest build and web production build passed; Android Expo export passed. Targeted ESLint passed for API, web, and mobile sources. Prettier check passed for changed source and documentation. The OpenAPI wrapper gate could not run because its `pnpm exec tsx` child hit `listen EPERM` on a temporary IPC socket; the checked-in OpenAPI document was updated to match the `/v1/me` route, but the wrapper gate is not claimed as passed.
+
+### Remaining limitations and next work
+
+- User-facing browser and mobile tests exercise rendering/client behavior, while server behavior is covered by actual HTTP/database integration tests. No hosted CI or cloud verification was performed.
+- Strong age or identity verification, email verification, creator capability creation, admin authentication/MFA, and provider integrations are not part of this slice. No identity-provider decision was made.
+- **Next M1 vertical slice:** authenticated creator onboarding that creates a `PENDING_VERIFICATION` creator profile and keeps paid publishing/payout disabled until approved verification requirements are satisfied.
+
 ## M0 closure verification (2026-12-21)
 
 This is the latest verification record for the current checkout and supersedes conflicting historical claims below. The project database URL was loaded from `.env`; no disposable PostgreSQL was started in this follow-up.
@@ -8,13 +38,13 @@ This is the latest verification record for the current checkout and supersedes c
 
 The project owner approved these exclusions on 2026-12-21. They are decisions about M0 acceptance, not successful verification, and do not alter SRS, HLD, LLD, or Engineering Standards.
 
-| Item | Classification | Evidence and future checkpoint |
-| --- | --- | --- |
-| Existing five-test Testcontainers ledger constraints suite | **DEFERRED — BEFORE M3** | Not run for this closure; suite and existing concurrent-post test remain intact. Run the full suite before M3 (Money). |
-| Two moderate Expo-transitive `minimatch` advisories | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 affect `minimatch@10.2.6`, reached through Expo 58 → `@expo/fingerprint@0.22.0`. Reassess before public production release. No incompatible override or dependency change was made. |
-| 96 Gitleaks matches in ignored dependency cache | **ACCEPTED SCANNING-SCOPE EXCLUSION** | All reported paths are under ignored `.pnpm-store/v11/files`. No matched values are recorded and findings are not individually cleared. Tracked/unignored source and Git-history scans passed. Routine source scanning excludes ignored dependency caches; dependency risk remains covered by package audit. |
-| Hosted GitHub Actions CI | **NOT VERIFIED; DEFERRED — BEFORE MERGE** | No push, PR, or remote workflow was initiated. Hosted CI is a pre-merge/release checkpoint. |
-| Test-only append-only ledger transaction `test:constraints` | **ACKNOWLEDGED — NO ACTION** | Existing evidence shows no ledger entries or balance impact. Preserve the row and follow `docs/runbooks/ledger-mismatch.md`; no cleanup or mutation is authorized or required. |
+| Item                                                        | Classification                               | Evidence and future checkpoint                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Existing five-test Testcontainers ledger constraints suite  | **DEFERRED — BEFORE M3**                     | Not run for this closure; suite and existing concurrent-post test remain intact. Run the full suite before M3 (Money).                                                                                                                                                                                       |
+| Two moderate Expo-transitive `minimatch` advisories         | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 affect `minimatch@10.2.6`, reached through Expo 58 → `@expo/fingerprint@0.22.0`. Reassess before public production release. No incompatible override or dependency change was made.                                                                              |
+| 96 Gitleaks matches in ignored dependency cache             | **ACCEPTED SCANNING-SCOPE EXCLUSION**        | All reported paths are under ignored `.pnpm-store/v11/files`. No matched values are recorded and findings are not individually cleared. Tracked/unignored source and Git-history scans passed. Routine source scanning excludes ignored dependency caches; dependency risk remains covered by package audit. |
+| Hosted GitHub Actions CI                                    | **NOT VERIFIED; DEFERRED — BEFORE MERGE**    | No push, PR, or remote workflow was initiated. Hosted CI is a pre-merge/release checkpoint.                                                                                                                                                                                                                  |
+| Test-only append-only ledger transaction `test:constraints` | **ACKNOWLEDGED — NO ACTION**                 | Existing evidence shows no ledger entries or balance impact. Preserve the row and follow `docs/runbooks/ledger-mismatch.md`; no cleanup or mutation is authorized or required.                                                                                                                               |
 
 ### Final outcome
 
@@ -31,19 +61,19 @@ The project owner approved these exclusions on 2026-12-21. They are decisions ab
 - **Migration drift:** `pnpm db:diff` now passes and reports `No difference detected` after the shadow-database permissions were fixed. A rerun of `pnpm db:deploy` reported no pending migrations.
 - **Security and CI carry-forward:** `pnpm security:audit` still reports two moderate Expo-transitive `minimatch` advisories; no compatible fix or override was applied. The 96 ignored pnpm-store Gitleaks findings remain individually unattributed. Hosted CI/cloud deployment is unverified; no push was performed.
 
-| Follow-up criterion                         | Status       | Evidence                                                                                                                                        |
-| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTP idempotency lifecycle                  | PASS locally | 12 real HTTP integration tests against project DB/Redis.                                                                                        |
-| Worker dispatch, retries, restart           | PASS locally | 11 worker integration tests; API and worker total is 23 against project DB/Redis.                                                               |
-| Database ledger integration                 | PARTIAL      | New rollback-only concurrent-post test passed on project DB; five-test constraints suite is owner-deferred until before M3. |
-| Project migrations                          | PASS locally | `pnpm db:deploy` applied all 3 migrations to the initially empty project DB.                                                                    |
-| Migration drift                             | PASS locally | `pnpm db:diff` reports no difference after shadow permissions were fixed.                                                                       |
-| API/worker metrics                          | PASS locally | Prometheus scrape tests pass for both services; bounded labels in instrumentation.                                                              |
-| FakeClock / TestContext / ledger properties | PARTIAL      | FakeClock, TestContext, randomized balance properties and one live concurrent ledger test pass; full DB suite remains unrun.                    |
-| Local quality/build gates                   | PASS locally | unit 35; typecheck, lint, format and build pass.                                                                                                |
-| Dependency and secret follow-up             | ACCEPTED / EXCLUDED | Secret/license checks pass; advisories are accepted temporary risk and ignored-cache findings are an approved scanning-scope exclusion. |
-| Hosted CI                                   | NOT VERIFIED / DEFERRED | Required before merge; not an M0 development blocker under owner-approved policy. |
-| Engineering Standards §9.2 item 13 alerts | **OWNER-APPROVED M0 EXCEPTION** | Alert rules/signals for webhook backlog, outbox lag, DEAD jobs, and ledger mismatch are absent or incomplete; address before production operations depend on them. |
+| Follow-up criterion                         | Status                          | Evidence                                                                                                                                                           |
+| ------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HTTP idempotency lifecycle                  | PASS locally                    | 12 real HTTP integration tests against project DB/Redis.                                                                                                           |
+| Worker dispatch, retries, restart           | PASS locally                    | 11 worker integration tests; API and worker total is 23 against project DB/Redis.                                                                                  |
+| Database ledger integration                 | PARTIAL                         | New rollback-only concurrent-post test passed on project DB; five-test constraints suite is owner-deferred until before M3.                                        |
+| Project migrations                          | PASS locally                    | `pnpm db:deploy` applied all 3 migrations to the initially empty project DB.                                                                                       |
+| Migration drift                             | PASS locally                    | `pnpm db:diff` reports no difference after shadow permissions were fixed.                                                                                          |
+| API/worker metrics                          | PASS locally                    | Prometheus scrape tests pass for both services; bounded labels in instrumentation.                                                                                 |
+| FakeClock / TestContext / ledger properties | PARTIAL                         | FakeClock, TestContext, randomized balance properties and one live concurrent ledger test pass; full DB suite remains unrun.                                       |
+| Local quality/build gates                   | PASS locally                    | unit 35; typecheck, lint, format and build pass.                                                                                                                   |
+| Dependency and secret follow-up             | ACCEPTED / EXCLUDED             | Secret/license checks pass; advisories are accepted temporary risk and ignored-cache findings are an approved scanning-scope exclusion.                            |
+| Hosted CI                                   | NOT VERIFIED / DEFERRED         | Required before merge; not an M0 development blocker under owner-approved policy.                                                                                  |
+| Engineering Standards §9.2 item 13 alerts   | **OWNER-APPROVED M0 EXCEPTION** | Alert rules/signals for webhook backlog, outbox lag, DEAD jobs, and ledger mismatch are absent or incomplete; address before production operations depend on them. |
 
 **M0 COMPLETED — OWNER-APPROVED DEFERRALS.** M1 may begin. The alerting gap is an owner-approved M0 acceptance exception and remains an operational follow-up; the ledger suite, advisories, cache scan, hosted CI, and ledger artifact retain the classifications and checkpoints above.
 
@@ -193,16 +223,16 @@ The source documents are design baselines, not implementation evidence.
 
 ## Milestone status
 
-| Milestone                     | Scope                                                                                           | Status                                    | Blocking conditions                                                                                                              |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Milestone                     | Scope                                                                                           | Status                                   | Blocking conditions                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
 | M0 Foundation                 | Monorepo, CI, PostgreSQL, Redis, MinIO, outbox, scheduler, idempotency, adapters, observability | **COMPLETED — OWNER-APPROVED DEFERRALS** | See owner-approved exceptions and remaining risks above; hosted CI deferred before merge. |
-| M1 Identity and creators      | Registration, 18+, sessions, creator/verification, admin MFA                                    | **NOT IMPLEMENTED**                       | OD-01/OD-04/OD-06/OD-15 for final scope                                                                                          |
-| M2 Content and media          | Upload, media pipeline, previews, posts, signed delivery                                        | **NOT IMPLEMENTED**                       | OD-14/OD-17/OD-21                                                                                                                |
-| M3 Money                      | Ledger, packs, checkout, webhooks, subscriptions, chargebacks, payouts                          | **NOT IMPLEMENTED**                       | OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                                                                              |
-| M4 Wave 1 services and safety | Messaging, custom requests, discovery basics, follow/report/block/admin/audit                   | **NOT IMPLEMENTED**                       | M0-M3 plus OD-10/OD-15/OD-16                                                                                                     |
-| M5 Wave 2                     | Consultations, live events, metering, Notify Me/reminders                                       | **NOT IMPLEMENTED**                       | M3/M4 plus OD-04/OD-13                                                                                                           |
-| M6 Other P1                   | Nearby, For You, feed, greetings, referrals, Creator mode                                       | **NOT IMPLEMENTED**                       | M4/M3; OD-11/OD-29                                                                                                               |
-| M7 Wave 3                     | Regional offline meetings                                                                       | **NOT IMPLEMENTED / GATED**               | OD-01/OD-04/OD-18/OD-19/OD-20 plus legal/signoff                                                                                 |
+| M1 Identity and creators      | Registration, 18+, sessions, creator/verification, admin MFA                                    | **NOT IMPLEMENTED**                      | OD-01/OD-04/OD-06/OD-15 for final scope                                                   |
+| M2 Content and media          | Upload, media pipeline, previews, posts, signed delivery                                        | **NOT IMPLEMENTED**                      | OD-14/OD-17/OD-21                                                                         |
+| M3 Money                      | Ledger, packs, checkout, webhooks, subscriptions, chargebacks, payouts                          | **NOT IMPLEMENTED**                      | OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                                       |
+| M4 Wave 1 services and safety | Messaging, custom requests, discovery basics, follow/report/block/admin/audit                   | **NOT IMPLEMENTED**                      | M0-M3 plus OD-10/OD-15/OD-16                                                              |
+| M5 Wave 2                     | Consultations, live events, metering, Notify Me/reminders                                       | **NOT IMPLEMENTED**                      | M3/M4 plus OD-04/OD-13                                                                    |
+| M6 Other P1                   | Nearby, For You, feed, greetings, referrals, Creator mode                                       | **NOT IMPLEMENTED**                      | M4/M3; OD-11/OD-29                                                                        |
+| M7 Wave 3                     | Regional offline meetings                                                                       | **NOT IMPLEMENTED / GATED**              | OD-01/OD-04/OD-18/OD-19/OD-20 plus legal/signoff                                          |
 
 ## Wave status
 

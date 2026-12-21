@@ -5,7 +5,7 @@ import { AppShell } from './shell.js';
 
 export const appRouter = createBrowserRouter([
   {
-    path: '/',
+    path: '*',
     element: <AppShell />,
   },
 ]);

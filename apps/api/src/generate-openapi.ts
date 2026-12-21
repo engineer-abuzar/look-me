@@ -11,7 +11,9 @@ async function generate(): Promise<void> {
   app.setGlobalPrefix('v1');
   const config = new DocumentBuilder()
     .setTitle('Creator Membership Platform API')
-    .setDescription('M0 health-only API baseline')
+    .setDescription(
+      'Creator Membership Platform API, including M1 user registration and session endpoints',
+    )
     .setVersion('0.1.0')
     .build();
   const document = SwaggerModule.createDocument(app, config);

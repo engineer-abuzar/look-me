@@ -14,8 +14,12 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
   app.useGlobalFilters(new DomainErrorFilter());
   app.setGlobalPrefix('v1');
+  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173' });
+  const expressApp = app.getHttpAdapter().getInstance() as unknown as {
+    set(name: string, value: number): void;
+  };
+  expressApp.set('trust proxy', config.TRUST_PROXY_HOPS);
   await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000);
-  void config;
 }
 
 bootstrap().catch((error: unknown) => {

@@ -20,7 +20,12 @@ export const HealthResponse = z.object({
 export type HealthResponse = z.infer<typeof HealthResponse>;
 
 const Password = z.string().min(12).max(128);
-const Email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
+const Email = z
+  .string()
+  .trim()
+  .email()
+  .max(254)
+  .transform((value) => value.toLowerCase());
 
 export const RegisterRequest = z
   .object({
@@ -32,7 +37,9 @@ export const RegisterRequest = z
   .strict();
 export type RegisterRequest = z.infer<typeof RegisterRequest>;
 
-export const LoginRequest = z.object({ email: Email, password: z.string().min(1).max(128) }).strict();
+export const LoginRequest = z
+  .object({ email: Email, password: z.string().min(1).max(128) })
+  .strict();
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
 export const RefreshRequest = z.object({ refreshToken: z.string().min(32).max(256) }).strict();

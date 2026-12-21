@@ -20,5 +20,6 @@ describe('loadConfig', () => {
       APP_ENV: 'local',
     });
     expect(config.APP_ENV).toBe('local');
+    expect(config.TRUST_PROXY_HOPS).toBe(0);
   });
 });
