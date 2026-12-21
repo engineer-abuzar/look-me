@@ -12,7 +12,7 @@ async function generate(): Promise<void> {
   const config = new DocumentBuilder()
     .setTitle('Creator Membership Platform API')
     .setDescription(
-      'Creator Membership Platform API, including M1 user registration and session endpoints',
+      'Creator Membership Platform API, including M1 authentication and creator onboarding endpoints',
     )
     .setVersion('0.1.0')
     .build();

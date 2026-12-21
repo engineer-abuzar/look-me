@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { HealthResponse, ProblemDetails } from './index.js';
+import {
+  CreatorApplicationRequest,
+  CreatorApplicationResponse,
+  HealthResponse,
+  ProblemDetails,
+} from './index.js';
 
 describe('shared API schemas', () => {
   it('validates health responses', () => {
@@ -14,5 +19,35 @@ describe('shared API schemas', () => {
         code: 'NOT_FOUND',
       }).code,
     ).toBe('NOT_FOUND');
+  });
+
+  it('requires the approved creator application fields and rejects protected extras', () => {
+    const application = {
+      handle: 'maker',
+      bio: 'A short creator bio',
+      about: 'More about this creator',
+      categories: ['art'],
+    };
+    expect(CreatorApplicationRequest.parse(application)).toEqual(application);
+    expect(CreatorApplicationRequest.safeParse({ ...application, status: 'ACTIVE' }).success).toBe(
+      false,
+    );
+    expect(CreatorApplicationRequest.safeParse({ ...application, categories: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates the persisted creator application response shape', () => {
+    expect(
+      CreatorApplicationResponse.parse({
+        handle: 'maker',
+        bio: 'A short creator bio',
+        about: 'More about this creator',
+        categories: ['art'],
+        status: 'PENDING_VERIFICATION',
+        payoutKycStatus: 'NOT_STARTED',
+        createdAt: '2026-12-21T00:00:00.000Z',
+      }).status,
+    ).toBe('PENDING_VERIFICATION');
   });
 });

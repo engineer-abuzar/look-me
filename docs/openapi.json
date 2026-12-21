@@ -168,11 +168,190 @@
         "summary": "Return the authenticated user",
         "tags": ["Auth"]
       }
+    },
+    "/v1/me/creator": {
+      "post": {
+        "operationId": "CreatorController_apply",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["handle", "bio", "about", "categories"],
+                "properties": {
+                  "handle": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "bio": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "about": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "categories": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pending creator application recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "handle",
+                    "bio",
+                    "about",
+                    "categories",
+                    "status",
+                    "payoutKycStatus",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "bio": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "about": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED"]
+                    },
+                    "payoutKycStatus": {
+                      "type": "string",
+                      "enum": ["NOT_STARTED", "PENDING", "VERIFIED", "REJECTED"]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid application details"
+          },
+          "409": {
+            "description": "A creator profile or handle already exists"
+          },
+          "429": {
+            "description": "Too many creator profile requests"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply to become a creator",
+        "tags": ["Creator"]
+      },
+      "get": {
+        "operationId": "CreatorController_getApplication",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Creator application and current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "handle",
+                    "bio",
+                    "about",
+                    "categories",
+                    "status",
+                    "payoutKycStatus",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "bio": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "about": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED"]
+                    },
+                    "payoutKycStatus": {
+                      "type": "string",
+                      "enum": ["NOT_STARTED", "PENDING", "VERIFIED", "REJECTED"]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No creator application exists"
+          },
+          "429": {
+            "description": "Too many creator profile requests"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrieve the authenticated user’s creator application",
+        "tags": ["Creator"]
+      }
     }
   },
   "info": {
     "title": "Creator Membership Platform API",
-    "description": "Creator Membership Platform API, including M1 user registration and session endpoints",
+    "description": "Creator Membership Platform API, including M1 authentication and creator onboarding endpoints",
     "version": "0.1.0",
     "contact": {}
   },

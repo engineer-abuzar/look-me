@@ -56,3 +56,24 @@ export const AuthResponse = z.object({
   user: AuthUser,
 });
 export type AuthResponse = z.infer<typeof AuthResponse>;
+
+export const CreatorApplicationRequest = z
+  .object({
+    handle: z.string().trim().min(1),
+    bio: z.string().trim().min(1),
+    about: z.string().trim().min(1),
+    categories: z.array(z.string().trim().min(1)).min(1),
+  })
+  .strict();
+export type CreatorApplicationRequest = z.infer<typeof CreatorApplicationRequest>;
+
+export const CreatorApplicationResponse = z.object({
+  handle: z.string(),
+  bio: z.string().nullable(),
+  about: z.string().nullable(),
+  categories: z.array(z.string()),
+  status: z.enum(['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED']),
+  payoutKycStatus: z.enum(['NOT_STARTED', 'PENDING', 'VERIFIED', 'REJECTED']),
+  createdAt: z.iso.datetime(),
+});
+export type CreatorApplicationResponse = z.infer<typeof CreatorApplicationResponse>;
