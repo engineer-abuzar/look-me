@@ -1,0 +1,81 @@
+.creator-content-card {
+  width: min(100%, 680px);
+}
+
+.creator-form {
+  display: grid;
+  gap: 14px;
+}
+
+.creator-form label {
+  display: grid;
+  gap: 7px;
+  color: #34423c;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.creator-form input,
+.creator-form textarea {
+  width: 100%;
+  border: 1px solid #cbd5d0;
+  border-radius: 9px;
+  padding: 12px 13px;
+  background: #fff;
+  color: #192321;
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+  resize: vertical;
+}
+
+.creator-form input:focus,
+.creator-form textarea:focus {
+  border-color: #327b6d;
+  box-shadow: 0 0 0 3px rgb(50 123 109 / 13%);
+}
+
+.field-help {
+  margin: -9px 0 0;
+  color: #79847e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.creator-application h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.creator-application dl {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+}
+
+.creator-application dl div {
+  display: grid;
+  gap: 4px;
+}
+
+.creator-application dt {
+  color: #62706a;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.creator-application dd {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.creator-gate-note {
+  margin: 20px 0 0;
+  border-left: 3px solid #d59a3a;
+  padding: 10px 12px;
+  background: #fff8e9;
+  color: #654d27;
+  font-size: 13px;
+  line-height: 1.5;
+}

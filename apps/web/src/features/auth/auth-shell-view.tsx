@@ -54,6 +54,9 @@ export function AuthShellView({
               <h1>Welcome, {session.user.displayName}</h1>
               <p className="muted">Signed in as {session.user.email}</p>
               <p>Your account session is active.</p>
+              <p>
+                <Link to="/creator/onboarding">Become a creator</Link>
+              </p>
               {error && (
                 <p className="form-error" role="alert">
                   {error}

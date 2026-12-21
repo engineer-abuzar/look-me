@@ -1,9 +1,14 @@
 import { useLocation, useNavigate } from 'react-router';
 import { AuthShellView } from './auth-shell-view.js';
 import { useBrowserSession } from './hooks/use-browser-session.js';
+import { CreatorOnboardingScreen } from '../creator-onboarding/creator-onboarding-screen.js';
 import './auth-shell.css';
 
-export function AuthShell(): React.JSX.Element {
+interface AuthShellProps {
+  creatorOnboarding?: boolean;
+}
+
+export function AuthShell({ creatorOnboarding = false }: AuthShellProps): React.JSX.Element {
   const location = useLocation();
   const navigate = useNavigate();
   const session = useBrowserSession();
@@ -25,6 +30,18 @@ export function AuthShell(): React.JSX.Element {
 
   async function signOut(): Promise<void> {
     if (await session.signOut()) await navigate('/login');
+  }
+
+  if (creatorOnboarding) {
+    return (
+      <CreatorOnboardingScreen
+        sessionState={session.state}
+        accessToken={session.session?.accessToken ?? null}
+        sessionError={session.error}
+        busy={session.busy}
+        onSignOut={() => void signOut()}
+      />
+    );
   }
 
   return (
