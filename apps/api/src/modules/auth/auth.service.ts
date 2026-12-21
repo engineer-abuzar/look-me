@@ -1,16 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Injectable,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { Prisma } from '@creator/db';
+import { Inject, Injectable } from '@nestjs/common';
 import { AuthResponse, LoginRequest, RefreshRequest, RegisterRequest } from '@creator/api-types';
 import type { AuthUser } from '@creator/api-types';
 import { DomainError } from '@creator/domain';
@@ -18,10 +6,9 @@ import type { Clock } from '@creator/domain';
 import argon2 from 'argon2';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Redis } from 'ioredis';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { REDIS } from './redis.token.js';
-import { AuthRepository } from './auth.repository.js';
-import { CLOCK } from './clock.token.js';
+import { REDIS } from '../../infrastructure/redis.token.js';
+import { AuthRepository, DuplicateAuthIdentityError } from './auth.repository.js';
+import { CLOCK } from '../../infrastructure/clock.token.js';
 
 const ACCESS_TTL_SECONDS = 15 * 60;
 const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -39,12 +26,6 @@ export interface AuthPrincipal {
   id: string;
   sessionId: string;
 }
-
-type AuthRequest = {
-  ip?: string;
-  headers: { authorization?: string };
-  user?: AuthPrincipal;
-};
 
 @Injectable()
 export class AuthService {
@@ -70,7 +51,7 @@ export class AuthService {
         passwordHash,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (error instanceof DuplicateAuthIdentityError) {
         throw new DomainError(
           'ACCOUNT_EXISTS',
           409,
@@ -277,101 +258,6 @@ export class AuthService {
     } catch {
       throw new DomainError('UNAUTHENTICATED', 401, 'Authentication is required');
     }
-  }
-}
-
-@Injectable()
-export class AccessTokenGuard implements CanActivate {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<AuthRequest>();
-    const authorization = request.headers.authorization;
-    const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
-    if (!token) throw new DomainError('UNAUTHENTICATED', 401, 'Authentication is required');
-    request.user = await this.auth.authenticate(token);
-    return true;
-  }
-}
-
-@Controller()
-export class AuthController {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
-
-  @Post('auth/register')
-  @ApiOperation({ summary: 'Register a local user account with 18+ confirmation' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['email', 'displayName', 'password', 'adultConfirmed'],
-      properties: {
-        email: { type: 'string', format: 'email' },
-        displayName: { type: 'string', maxLength: 80 },
-        password: { type: 'string', minLength: 12, maxLength: 128, format: 'password' },
-        adultConfirmed: { type: 'boolean', enum: [true] },
-      },
-    },
-  })
-  @ApiResponse({ status: 201, description: 'Account created and user session issued' })
-  async register(@Body() body: unknown, @Req() request: AuthRequest): Promise<AuthResponse> {
-    return this.auth.register(body, request.ip || 'unknown');
-  }
-
-  @Post('auth/login')
-  @HttpCode(200)
-  @ApiOperation({ summary: 'Authenticate a local user account' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['email', 'password'],
-      properties: {
-        email: { type: 'string', format: 'email' },
-        password: { type: 'string', format: 'password' },
-      },
-    },
-  })
-  @ApiResponse({ status: 200, description: 'User session issued' })
-  async login(@Body() body: unknown, @Req() request: AuthRequest): Promise<AuthResponse> {
-    return this.auth.login(body, request.ip || 'unknown');
-  }
-
-  @Post('auth/refresh')
-  @HttpCode(200)
-  @ApiOperation({ summary: 'Rotate a refresh token and issue a new access token' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['refreshToken'],
-      properties: { refreshToken: { type: 'string', minLength: 32 } },
-    },
-  })
-  @ApiResponse({ status: 200, description: 'Refresh token rotated' })
-  async refresh(@Body() body: unknown, @Req() request: AuthRequest): Promise<AuthResponse> {
-    return this.auth.refresh(body, request.ip || 'unknown');
-  }
-
-  @Post('auth/logout')
-  @HttpCode(200)
-  @ApiOperation({ summary: 'Revoke the refresh-token session' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['refreshToken'],
-      properties: { refreshToken: { type: 'string', minLength: 32 } },
-    },
-  })
-  @ApiResponse({ status: 200, description: 'Session revoked' })
-  async logout(@Body() body: unknown): Promise<{ loggedOut: true }> {
-    return this.auth.logout(body);
-  }
-
-  @Get('me')
-  @UseGuards(AccessTokenGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Return the authenticated user' })
-  @ApiResponse({ status: 200, description: 'Current user' })
-  async me(@Req() request: AuthRequest): Promise<AuthUser> {
-    return this.auth.currentUser(request.user!.id);
   }
 }
 

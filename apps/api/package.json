@@ -8,9 +8,9 @@
     "build": "nest build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run",
-    "test:unit": "vitest run --passWithNoTests --exclude '**/*.int.spec.*'",
-    "test:int": "vitest run src/*.int.spec.ts",
+    "test": "vitest run --config vitest.config.ts",
+    "test:unit": "vitest run --config vitest.config.ts --passWithNoTests --exclude '**/*.int.spec.*'",
+    "test:int": "vitest run --config vitest.config.ts int.spec",
     "openapi:generate": "tsx src/generate-openapi.ts"
   },
   "dependencies": {

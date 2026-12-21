@@ -1,13 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { AppShell } from './shell.js';
+import { AuthShell } from './auth-shell.js';
 
 describe('web app shell', () => {
   it('renders the connected authentication journey', () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
-        <AppShell />
+        <AuthShell />
       </MemoryRouter>,
     );
     expect(markup).toContain('Creator Membership');

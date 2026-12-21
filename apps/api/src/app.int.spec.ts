@@ -9,8 +9,8 @@ import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from './app.module.js';
-import { DomainErrorFilter } from './domain-error.filter.js';
-import { IdempotentPost } from './idempotency.decorator.js';
+import { DomainErrorFilter } from './common/errors/domain-error.filter.js';
+import { IdempotentPost } from './common/idempotency/idempotency.decorator.js';
 
 interface RequestPrincipal {
   id: string;

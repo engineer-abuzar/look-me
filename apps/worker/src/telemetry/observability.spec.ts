@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { recordWorkerMetric } from './jobs.js';
+import { recordWorkerMetric } from './worker-metrics.js';
 import { createObservabilitySdk } from './observability.js';
 
 const originalPort = process.env.WORKER_METRICS_PORT;

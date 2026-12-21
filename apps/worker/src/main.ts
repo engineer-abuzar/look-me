@@ -1,9 +1,9 @@
 import { createPrismaClient } from '@creator/db';
 import { SystemClock } from '@creator/domain';
 import pino from 'pino';
-import { WorkerRuntime } from './jobs.js';
+import { WorkerRuntime } from './runtime/worker-runtime.js';
 import { Redis } from 'ioredis';
-import { createObservabilitySdk } from './observability.js';
+import { createObservabilitySdk } from './telemetry/observability.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
 const observability = createObservabilitySdk();

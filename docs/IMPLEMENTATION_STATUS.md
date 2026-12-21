@@ -1,5 +1,39 @@
 # Implementation Status
 
+## Project structure and architecture stabilization (2026-12-22)
+
+### Outcome
+
+**PASS locally — the existing M1 authentication slice remains compatible and the applications now have explicit feature/runtime boundaries.** No creator onboarding, API contract change, schema change, migration, or dependency upgrade was introduced. The original M0 owner-approved deferrals are unchanged.
+
+### Structural findings and changes
+
+- **Before:** API auth controller, guard, service, token helpers, and repository lived in one `auth.ts`; `AppModule` constructed infrastructure and registered all feature providers. They now live in `modules/auth/` with a public module entry, while shared error handling, idempotency, logging, telemetry, and infrastructure have scoped directories. Auth service no longer imports Prisma; duplicate identity errors are translated in its repository.
+- **Before:** worker queue lease/dispatch/retry, worker metrics, webhook intake, and startup concerns were flat in `src/`. Runtime and handler contracts now live in `runtime/`, webhook intake in `handlers/`, and metrics/observability in `telemetry/`. Lease, retry, recovery, and dead-letter behavior remains centralized in `WorkerRuntime`.
+- **Before:** web routing, session state, auth networking, and the auth/account view shared a large shell; mobile route code owned network, SecureStore, session flow, and UI. Web now has app router and auth feature view/hook/API files. Expo routes are thin entry points, with mobile auth API, hook, screen, and SecureStore modules separated by responsibility.
+- ESLint now restricts controller-to-repository/DB imports, service-to-controller imports, server internals from clients, frontend imports from worker, and provider SDK imports from application code. `pnpm lint` also runs `scripts/check-architecture.mjs`, which checks relative and workspace package imports for cycles.
+- API/worker Vitest configs select source tests and exclude generated `dist`; this prevents stale build output from running tests twice. Feature integration tests now live beside the feature/runtime/handler they cover.
+
+### Verification
+
+- `pnpm typecheck`: **PASS** with root `.env` exported for Prisma generation.
+- `pnpm lint`: **PASS**, including enforced import restrictions and cycle scan (no cycles across 74 application/package source files).
+- `pnpm format`: **PASS** after formatting the preserved user edit in `apps/mobile/tsconfig.json`; its `include` change was preserved. `apps/mobile/.expo/` was left untouched.
+- `pnpm test:unit`: **PASS**, 32 tests across API, worker, web, domain, API types, and adapters. Mobile and DB packages report no unit test files.
+- API HTTP integration suite: **PASS, 23/23** against the configured project PostgreSQL and Redis.
+- Worker integration suite: **PASS, 11/11** against the configured project PostgreSQL and Redis.
+- `pnpm build`: **PASS**, including Nest API, worker, web production build, and Android/iOS Expo export.
+- The root `pnpm test:int` command was **NOT RUN** because it includes the deferred DB package Testcontainers ledger suite. Per task constraints, Testcontainers were not launched. API and worker integration suites were run directly. Hosted CI remains **NOT VERIFIED**.
+- No database records were reset, no migration was applied, and no database schema or API contract changed.
+
+### Remaining architecture debt
+
+- Mobile has no Vitest test files; add feature tests with the next mobile behavior change and retain Expo export/device verification.
+- The worker currently has no production business handler registry. Unsupported job types remain visible and safely terminal; add handlers only with their approved feature requirements.
+- No additional feature modules exist yet. Apply the documented module entry-point and dependency rules when future modules are added.
+
+**Next M1 feature after this stabilization:** authenticated creator onboarding, following the project structure in `docs/architecture/PROJECT_STRUCTURE.md` and its existing identity/verification gates.
+
 ## M1 first vertical slice — registration and authentication (2026-12-22)
 
 ### Outcome

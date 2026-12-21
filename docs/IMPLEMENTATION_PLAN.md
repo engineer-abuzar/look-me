@@ -1,5 +1,17 @@
 # Implementation Plan
 
+## Project structure and architecture stabilization (2026-12-22)
+
+**Status: PASS locally for the structural refactor.** The current M1 auth behavior is preserved. No product features, API contracts, schema, migrations, or dependencies changed. See `docs/architecture/PROJECT_STRUCTURE.md` for the actual final structure and rules.
+
+**Completed:** API auth module and infrastructure separation; worker runtime/types/telemetry/handler organization; web auth route/view/session hook/API organization; mobile Expo route/API/hook/screen/SecureStore organization; ESLint dependency restrictions; import-cycle check integrated into root lint; API and worker Vitest config excludes generated `dist`; colocated feature/runtime integration tests; updated `Agents.md` and architecture guide.
+
+**Verification:** typecheck, lint, format, unit tests (32), API HTTP integrations (23/23), worker integrations (11/11), and root build passed locally. `pnpm test:int` was intentionally not run because the root command includes the Testcontainers ledger suite prohibited by this task; its before-M3 deferral remains unchanged. No hosted CI result is claimed.
+
+**Exact changed areas:** `Agents.md`, `eslint.config.js`, root `package.json`, API module/infrastructure/common paths and Vitest config/package script, worker runtime/handler/telemetry paths and Vitest config/package script, web app/auth feature paths, mobile route/auth feature paths and lint script, `scripts/check-architecture.mjs`, `docs/architecture/PROJECT_STRUCTURE.md`, and this plan/status. Existing user changes in `apps/mobile/tsconfig.json` and untracked `apps/mobile/.expo/` were preserved; only Prettier formatting was applied to the tsconfig without restoring the removed include entry.
+
+**Next task:** begin the first M1 creator onboarding slice only after review of this structure and the relevant SRS/LLD gates. Keep creator profile state `PENDING_VERIFICATION` until the approved verification flow allows activation.
+
 ## M1 first vertical slice — registration and authentication
 
 **Status:** implemented locally; proceed to the next M1 vertical slice. Requirements covered: SRS FR-ACC-01/02/04; LLD §§3, 8.1, 8.4, 12.1.

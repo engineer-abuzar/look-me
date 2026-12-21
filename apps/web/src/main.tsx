@@ -1,14 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
-import { AppShell } from './shell.js';
-
-export const appRouter = createBrowserRouter([
-  {
-    path: '*',
-    element: <AppShell />,
-  },
-]);
+import { RouterProvider } from 'react-router';
+import { appRouter } from './app/router.js';
 
 const root = document.getElementById('root');
 if (!root) {

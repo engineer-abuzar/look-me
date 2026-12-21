@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaClient } from '@creator/db';
+import { Prisma, PrismaClient } from '@creator/db';
+
+export class DuplicateAuthIdentityError extends Error {
+  constructor() {
+    super('The local email identity already exists');
+  }
+}
 
 interface AuthUserRecord {
   id: string;
@@ -28,17 +34,24 @@ export class AuthRepository {
     adultConfirmedAt: Date;
     passwordHash: string;
   }): Promise<AuthUserRecord> {
-    return this.prisma.user.create({
-      data: {
-        email: data.email,
-        displayName: data.displayName,
-        adultConfirmedAt: data.adultConfirmedAt,
-        identities: {
-          create: { provider: 'local', subject: data.email, passwordHash: data.passwordHash },
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email: data.email,
+          displayName: data.displayName,
+          adultConfirmedAt: data.adultConfirmedAt,
+          identities: {
+            create: { provider: 'local', subject: data.email, passwordHash: data.passwordHash },
+          },
         },
-      },
-      select: { id: true, email: true, displayName: true, status: true },
-    });
+        select: { id: true, email: true, displayName: true, status: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new DuplicateAuthIdentityError();
+      }
+      throw error;
+    }
   }
 
   findLocalIdentity(email: string): Promise<{

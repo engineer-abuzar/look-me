@@ -46,7 +46,7 @@ If two documents conflict, follow the precedence rules documented in Engineering
 
 ## 4. Architecture
 
-Follow the documented monorepo structure:
+Follow the actual structure in [docs/architecture/PROJECT_STRUCTURE.md](docs/architecture/PROJECT_STRUCTURE.md) and keep that guide aligned with the code. The repository is a modular monolith:
 
 apps/
   api/
@@ -59,6 +59,18 @@ packages/
   domain/
   api-types/
   adapters/
+
+Mandatory structure rules:
+
+- API features live in `apps/api/src/modules/<feature>/` and use controller → service → repository → database. Controllers do not import repositories or `@creator/db`; services do not import controllers. Export only intended module interfaces through that module's `index.ts`.
+- API process wiring belongs in `app.module.ts`; reusable errors, guards/interceptors, logging and telemetry belong under the explicitly scoped `common/` subfolders. Prisma, Redis and shared tokens belong under `infrastructure/`.
+- Worker entry points only bootstrap. Keep queue lease, retry, dead-letter and recovery behavior centralized in `runtime/worker-runtime.ts`; put handler implementations under `handlers/` and metrics under `telemetry/`.
+- Web features live under `apps/web/src/features/`; router composition belongs in `src/app/router.tsx`. Keep transport/session access in the feature API client and avoid putting entire feature implementations in route files.
+- Expo Router files under `apps/mobile/app/` are thin entry points. Put feature screens, hooks, API calls and native storage behind `apps/mobile/src/features/<feature>/` modules.
+- Shared package exports are public boundaries. Never import another package's `src` or generated implementation paths from an app.
+- Follow ESLint import restrictions; do not bypass them with broad barrels. Provider SDKs are imported only from `packages/adapters`.
+- Keep unit and integration tests next to the owning feature/runtime/handler. API and worker test configs must exclude generated `dist` files.
+- Before creating a module or folder, inspect the structure guide and neighboring modules. Update that guide when the final structure changes.
 
 Technology requirements:
 

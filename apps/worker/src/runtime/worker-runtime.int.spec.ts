@@ -1,7 +1,8 @@
 import { createPrismaClient } from '@creator/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Clock } from '@creator/domain';
-import { WorkerRuntime, type WorkerHandlers } from './jobs.js';
+import { WorkerRuntime } from './worker-runtime.js';
+import type { WorkerHandlers } from './types.js';
 
 const prisma = createPrismaClient();
 

@@ -11,7 +11,7 @@
     "dev": "pnpm --parallel --filter @creator/api --filter @creator/worker dev",
     "build": "pnpm db:generate && pnpm -r --if-present build",
     "typecheck": "pnpm db:generate && pnpm -r --if-present typecheck",
-    "lint": "pnpm -r --if-present lint",
+    "lint": "node scripts/check-architecture.mjs && pnpm -r --if-present lint",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test": "pnpm -r --if-present test",

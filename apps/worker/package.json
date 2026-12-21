@@ -8,9 +8,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run",
-    "test:unit": "vitest run --passWithNoTests --exclude '**/*.int.spec.*'",
-    "test:int": "vitest run --no-file-parallelism src/jobs.int.spec.ts src/webhooks.int.spec.ts src/worker.restart.int.spec.ts"
+    "test": "vitest run --config vitest.config.ts",
+    "test:unit": "vitest run --config vitest.config.ts --passWithNoTests --exclude '**/*.int.spec.*'",
+    "test:int": "vitest run --config vitest.config.ts --no-file-parallelism src/runtime/worker-runtime.int.spec.ts src/handlers/webhooks.int.spec.ts src/worker.restart.int.spec.ts"
   },
   "dependencies": {
     "@creator/db": "workspace:*",

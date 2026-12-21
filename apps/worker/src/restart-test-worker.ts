@@ -1,6 +1,7 @@
 import { createPrismaClient } from '@creator/db';
 import { SystemClock } from '@creator/domain';
-import { WorkerRuntime, type WorkerHandlers } from './jobs.js';
+import { WorkerRuntime } from './runtime/worker-runtime.js';
+import type { WorkerHandlers } from './runtime/types.js';
 
 const prisma = createPrismaClient();
 const handlers: WorkerHandlers = {

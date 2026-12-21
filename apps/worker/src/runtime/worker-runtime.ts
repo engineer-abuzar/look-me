@@ -2,96 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@creator/db';
 import type { Clock } from '@creator/domain';
 import pino from 'pino';
-import { metrics } from '@opentelemetry/api';
-
-export interface OutboxMessage {
-  id: bigint;
-  type: string;
-  aggregateType: string;
-  aggregateId: string;
-  payload: unknown;
-  attempts: number;
-}
-
-export interface ClaimedJob {
-  id: string;
-  type: string;
-  runAt: Date;
-  payload: unknown;
-  attempts: number;
-  dedupeKey: string;
-}
-
-/** Handlers must be idempotent by event.id because a crash after the side effect can cause redelivery. */
-export type OutboxHandler = (event: OutboxMessage) => Promise<void>;
-/** Job handlers must reload authoritative state and safely tolerate retry after a crash. */
-export type ScheduledJobHandler = (job: ClaimedJob) => Promise<void>;
-
-export interface WorkerHandlers {
-  outbox: ReadonlyMap<string, OutboxHandler>;
-  jobs: ReadonlyMap<string, ScheduledJobHandler>;
-}
-
-export interface WorkerBatchResult {
-  outboxProcessed: number;
-  jobsProcessed: number;
-}
+import { recordWorkerMetric } from '../telemetry/worker-metrics.js';
+import type { ClaimedJob, OutboxMessage, WorkerBatchResult, WorkerHandlers } from './types.js';
 
 const MAX_JOB_ATTEMPTS = 8;
 const MAX_OUTBOX_ATTEMPTS = 10;
 const LOCK_LEASE_MS = 5 * 60_000;
 const EMPTY_HANDLERS: WorkerHandlers = { outbox: new Map(), jobs: new Map() };
-let workerInstruments: ReturnType<typeof createWorkerInstruments> | undefined;
-
-function createWorkerInstruments() {
-  const meter = metrics.getMeter('creator-membership-worker');
-  return {
-    processedItems: meter.createCounter('worker.items.processed', {
-      description: 'Successfully completed worker jobs and outbox events',
-      unit: '{item}',
-    }),
-    retriedItems: meter.createCounter('worker.items.retried', {
-      description: 'Worker jobs and outbox events scheduled for retry',
-      unit: '{item}',
-    }),
-    deadItems: meter.createCounter('worker.items.dead', {
-      description: 'Worker jobs and outbox events moved to dead letter state',
-      unit: '{item}',
-    }),
-    queueBacklog: meter.createHistogram('worker.queue.backlog', {
-      description: 'Pending items observed before a worker pass',
-      unit: '{item}',
-      advice: { explicitBucketBoundaries: [0, 1, 5, 10, 25, 50, 100, 500, 1000] },
-    }),
-  };
-}
-
-function getWorkerInstruments(): ReturnType<typeof createWorkerInstruments> {
-  workerInstruments ??= createWorkerInstruments();
-  return workerInstruments;
-}
-
-export function recordWorkerMetric(
-  kind: 'processed' | 'retried' | 'dead' | 'backlog',
-  queue: 'outbox' | 'scheduled_job',
-  value = 1,
-): void {
-  const instruments = getWorkerInstruments();
-  switch (kind) {
-    case 'processed':
-      instruments.processedItems.add(value, { queue });
-      break;
-    case 'retried':
-      instruments.retriedItems.add(value, { queue });
-      break;
-    case 'dead':
-      instruments.deadItems.add(value, { queue });
-      break;
-    case 'backlog':
-      instruments.queueBacklog.record(value, { queue });
-      break;
-  }
-}
 
 function retryDelaySeconds(attempts: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempts - 1));

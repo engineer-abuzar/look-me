@@ -5,8 +5,8 @@ import { PrismaClient } from '@creator/db';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AppModule } from './app.module.js';
-import { DomainErrorFilter } from './domain-error.filter.js';
+import { AppModule } from '../../app.module.js';
+import { DomainErrorFilter } from '../../common/errors/domain-error.filter.js';
 
 interface Tokens {
   accessToken: string;
