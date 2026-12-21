@@ -1,8 +1,8 @@
 # Open Decisions Register
 
-## Technology modernization note (2026-12-18)
+## Technology modernization note (superseded by owner-approved M0 closure policy, 2026-12-21)
 
-No product decision was made during stack modernization; OD-01 through OD-30 remain in force. The local technology baseline now targets Node 26.13.0, pnpm 12.30.1, PostgreSQL 19.0, Redis 8.12.2, web React 19.3.1 and Expo SDK 58.1.4. The updated stack checks pass on the available Node 22.23.5 runtime, but Node 26 has not been verified locally. PostgreSQL 19 was tested in an isolated restored volume; the original PostgreSQL 16 volume remains preserved. M0 stays open pending Node 26 verification, Compose startup on available ports, verification of the CI MinIO source build, hosted CI evidence, treatment of two moderate Expo-transitive `minimatch` advisories, and triage of 96 findings from an interrupted broad working-directory scan. Tracked/unignored source and the two-commit Git history passed Gitleaks. These are implementation/verification blockers, not new product decisions.
+No product decision was made during stack modernization; OD-01 through OD-30 remain in force. The owner-approved M0 deferrals and exceptions are recorded in `IMPLEMENTATION_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and `TECH_STACK_COMPATIBILITY.md`. The ledger-suite, `minimatch`, ignored-cache Gitleaks, hosted-CI, and test-row items listed there are not active M0 blockers. M0 is completed under the owner-approved deferrals; the Engineering Standards §9.2 item 13 first-alert gap is an accepted post-M0 operational follow-up and does not block M1. This note does not amend the authoritative specifications.
 
 **Source baseline:** SRS v1.0, HLD v1.0, LLD v1.0, Engineering Standards v1.0  
 **Status:** No product or implementation decisions are inferred by this analysis. "Proposed" values are recorded only as proposals requiring approval.

@@ -11,6 +11,12 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./testing": {
+      "types": "./src/testing.ts",
+      "import": "./src/testing.ts",
+      "require": "./src/testing.ts",
+      "default": "./src/testing.ts"
     }
   },
   "scripts": {
@@ -20,6 +26,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --passWithNoTests --exclude '**/*.int.spec.*'",
     "test:int": "vitest run src/ledger.int.spec.ts",
+    "test:project-int": "vitest run src/ledger.project.int.spec.ts",
     "db:generate": "prisma generate --config ../../prisma.config.ts --schema ../../prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --config ../../prisma.config.ts --schema ../../prisma/schema.prisma",
     "db:deploy": "prisma migrate deploy --config ../../prisma.config.ts --schema ../../prisma/schema.prisma",

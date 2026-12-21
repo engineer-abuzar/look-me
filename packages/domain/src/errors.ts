@@ -9,7 +9,10 @@ export type StableErrorCode =
   | 'RATE_LIMITED'
   | 'REGION_DISABLED'
   | 'VERIFICATION_REQUIRED'
-  | 'BLOCKED';
+  | 'BLOCKED'
+  | 'ACCOUNT_EXISTS'
+  | 'INVALID_CREDENTIALS'
+  | 'ACCOUNT_RESTRICTED';
 
 export class DomainError extends Error {
   constructor(

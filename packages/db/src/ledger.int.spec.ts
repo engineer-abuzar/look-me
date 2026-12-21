@@ -16,21 +16,27 @@ describe('LedgerService with PostgreSQL', () => {
       .withPassword('creator')
       .withStartupTimeout(60_000)
       .start();
-    const migrationPath = '../../prisma/migrations/20261217000000_init/migration.sql';
-    await container.copyFilesToContainer([{ source: migrationPath, target: '/tmp/migration.sql' }]);
-    const migration = await container.exec([
-      'psql',
-      '-U',
-      'creator',
-      '-d',
-      'creator_test',
-      '-v',
-      'ON_ERROR_STOP=1',
-      '-f',
-      '/tmp/migration.sql',
-    ]);
-    if (migration.exitCode !== 0) {
-      throw new Error(`Migration failed: ${migration.stderr}`);
+    const migrations = [
+      '../../prisma/migrations/20261217000000_init/migration.sql',
+      '../../prisma/migrations/20261221000000_m0_http_idempotency/migration.sql',
+    ];
+    for (const [index, migrationPath] of migrations.entries()) {
+      const target = `/tmp/migration-${index}.sql`;
+      await container.copyFilesToContainer([{ source: migrationPath, target }]);
+      const migration = await container.exec([
+        'psql',
+        '-U',
+        'creator',
+        '-d',
+        'creator_test',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        target,
+      ]);
+      if (migration.exitCode !== 0) {
+        throw new Error(`Migration failed: ${migration.stderr}`);
+      }
     }
     prisma = createPrismaClient(container.getConnectionUri());
     await prisma.$connect();
@@ -109,7 +115,40 @@ describe('LedgerService with PostgreSQL', () => {
 
     await expect(
       service.check('checkout', 'key-one', 'user-one', 'different-hash'),
-    ).rejects.toThrow('IDEMPOTENCY_CONFLICT');
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT', status: 422 });
+  });
+
+  it('reclaims an expired processing lease and fences the previous reservation owner', async () => {
+    const service = new IdempotencyService(prisma);
+    const first = await service.reserve('POST:/test', 'lease-key', 'user-lease', 'request-hash');
+    expect(first.kind).toBe('owner');
+    if (first.kind !== 'owner') throw new Error('Expected first request to own reservation');
+
+    const row = await prisma.idempotencyKey.findUniqueOrThrow({
+      where: { scope_key: { scope: first.scope, key: first.scopedKey } },
+    });
+    await prisma.idempotencyKey.update({
+      where: { id: row.id },
+      data: { reservationExpiresAt: new Date(Date.now() - 1) },
+    });
+    const recovered = await service.reserve(
+      'POST:/test',
+      'lease-key',
+      'user-lease',
+      'request-hash',
+    );
+    expect(recovered.kind).toBe('owner');
+    if (recovered.kind !== 'owner') throw new Error('Expected expired reservation to be reclaimed');
+    expect(recovered.reservationToken).not.toBe(first.reservationToken);
+
+    await service.release(first);
+    expect(await service.complete(recovered, 201, { id: 'stored' }, true)).toBe(true);
+    const replay = await service.reserve('POST:/test', 'lease-key', 'user-lease', 'request-hash');
+    expect(replay).toMatchObject({
+      kind: 'replay',
+      responseStatus: 201,
+      responseBody: { id: 'stored' },
+    });
   });
 
   it('rejects an unbalanced posting without changing accounts', async () => {

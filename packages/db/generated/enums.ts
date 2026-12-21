@@ -381,6 +381,14 @@ export const WebhookStatus = {
 export type WebhookStatus = (typeof WebhookStatus)[keyof typeof WebhookStatus]
 
 
+export const IdempotencyStatus = {
+  PROCESSING: 'PROCESSING',
+  COMPLETE: 'COMPLETE'
+} as const
+
+export type IdempotencyStatus = (typeof IdempotencyStatus)[keyof typeof IdempotencyStatus]
+
+
 export const PushPlatform = {
   IOS: 'IOS',
   ANDROID: 'ANDROID'

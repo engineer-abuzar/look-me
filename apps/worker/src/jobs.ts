@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@creator/db';
 import type { Clock } from '@creator/domain';
 import pino from 'pino';
+import { metrics } from '@opentelemetry/api';
 
 export interface OutboxMessage {
   id: bigint;
@@ -40,6 +41,57 @@ const MAX_JOB_ATTEMPTS = 8;
 const MAX_OUTBOX_ATTEMPTS = 10;
 const LOCK_LEASE_MS = 5 * 60_000;
 const EMPTY_HANDLERS: WorkerHandlers = { outbox: new Map(), jobs: new Map() };
+let workerInstruments: ReturnType<typeof createWorkerInstruments> | undefined;
+
+function createWorkerInstruments() {
+  const meter = metrics.getMeter('creator-membership-worker');
+  return {
+    processedItems: meter.createCounter('worker.items.processed', {
+      description: 'Successfully completed worker jobs and outbox events',
+      unit: '{item}',
+    }),
+    retriedItems: meter.createCounter('worker.items.retried', {
+      description: 'Worker jobs and outbox events scheduled for retry',
+      unit: '{item}',
+    }),
+    deadItems: meter.createCounter('worker.items.dead', {
+      description: 'Worker jobs and outbox events moved to dead letter state',
+      unit: '{item}',
+    }),
+    queueBacklog: meter.createHistogram('worker.queue.backlog', {
+      description: 'Pending items observed before a worker pass',
+      unit: '{item}',
+      advice: { explicitBucketBoundaries: [0, 1, 5, 10, 25, 50, 100, 500, 1000] },
+    }),
+  };
+}
+
+function getWorkerInstruments(): ReturnType<typeof createWorkerInstruments> {
+  workerInstruments ??= createWorkerInstruments();
+  return workerInstruments;
+}
+
+export function recordWorkerMetric(
+  kind: 'processed' | 'retried' | 'dead' | 'backlog',
+  queue: 'outbox' | 'scheduled_job',
+  value = 1,
+): void {
+  const instruments = getWorkerInstruments();
+  switch (kind) {
+    case 'processed':
+      instruments.processedItems.add(value, { queue });
+      break;
+    case 'retried':
+      instruments.retriedItems.add(value, { queue });
+      break;
+    case 'dead':
+      instruments.deadItems.add(value, { queue });
+      break;
+    case 'backlog':
+      instruments.queueBacklog.record(value, { queue });
+      break;
+  }
+}
 
 function retryDelaySeconds(attempts: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempts - 1));
@@ -60,6 +112,12 @@ export class WorkerRuntime {
   ) {}
 
   async runOnce(batchSize = 100): Promise<WorkerBatchResult> {
+    const [outboxBacklog, jobBacklog] = await Promise.all([
+      this.prisma.outboxEvent.count({ where: { publishedAt: null, deadAt: null } }),
+      this.prisma.scheduledJob.count({ where: { status: 'PENDING' } }),
+    ]);
+    recordWorkerMetric('backlog', 'outbox', outboxBacklog);
+    recordWorkerMetric('backlog', 'scheduled_job', jobBacklog);
     await this.recoverStuckJobs();
     const outboxProcessed = await this.processOutboxBatch(batchSize);
     const jobsProcessed = await this.processDueJobs(batchSize);
@@ -92,6 +150,7 @@ export class WorkerRuntime {
           },
         });
         if (result.count === 1) {
+          recordWorkerMetric('processed', 'outbox');
           this.logger.info(
             {
               event: 'outbox.dispatched',
@@ -193,7 +252,7 @@ export class WorkerRuntime {
   ): Promise<void> {
     const now = this.clock.now();
     const terminal = job.attempts >= MAX_JOB_ATTEMPTS;
-    await this.prisma.scheduledJob.updateMany({
+    const result = await this.prisma.scheduledJob.updateMany({
       where: { id: job.id, status: 'RUNNING', lockedBy: workerId, attempts: job.attempts },
       data: terminal
         ? { status: 'DEAD', lastError: failureType, lockedBy: null, lockedAt: null }
@@ -205,6 +264,9 @@ export class WorkerRuntime {
             lockedAt: null,
           },
     });
+    if (result.count === 1) {
+      recordWorkerMetric(terminal ? 'dead' : 'retried', 'scheduled_job');
+    }
     this.logger[terminal ? 'error' : 'warn'](
       {
         event: terminal ? 'job.dead' : 'job.retry',
@@ -221,14 +283,16 @@ export class WorkerRuntime {
       where: { id: jobId, status: 'RUNNING', lockedBy: workerId },
       data: { status: 'DONE', lockedBy: null, lockedAt: null, lastError: null },
     });
+    if (result.count === 1) recordWorkerMetric('processed', 'scheduled_job');
     return result.count === 1;
   }
 
   private async markJobDead(job: ClaimedJob, failureType: string): Promise<void> {
-    await this.prisma.scheduledJob.updateMany({
+    const result = await this.prisma.scheduledJob.updateMany({
       where: { id: job.id, status: 'RUNNING', lockedBy: this.workerId, attempts: job.attempts },
       data: { status: 'DEAD', lastError: failureType, lockedBy: null, lockedAt: null },
     });
+    if (result.count === 1) recordWorkerMetric('dead', 'scheduled_job');
     this.logger.error(
       { event: 'job.unsupported', jobId: job.id, jobType: job.type },
       'scheduled job has no registered handler',
@@ -242,7 +306,7 @@ export class WorkerRuntime {
   ): Promise<void> {
     const now = this.clock.now();
     const terminal = !retryable || event.attempts >= MAX_OUTBOX_ATTEMPTS;
-    await this.prisma.outboxEvent.updateMany({
+    const result = await this.prisma.outboxEvent.updateMany({
       where: {
         id: event.id,
         lockedBy: this.workerId,
@@ -258,6 +322,9 @@ export class WorkerRuntime {
             lockedAt: null,
           },
     });
+    if (result.count === 1) {
+      recordWorkerMetric(terminal ? 'dead' : 'retried', 'outbox');
+    }
     this.logger[terminal ? 'error' : 'warn'](
       {
         event: terminal ? 'outbox.dead' : 'outbox.retry',

@@ -15,6 +15,7 @@ describe('loadConfig', () => {
       S3_ACCESS_KEY: 'minioadmin',
       S3_SECRET_KEY: 'minioadmin',
       S3_BUCKET: 'creator-media',
+      AUTH_ACCESS_TOKEN_SECRET: 'locally-generated-test-secret-that-is-long-enough',
       LOG_LEVEL: 'info',
       APP_ENV: 'local',
     });

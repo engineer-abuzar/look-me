@@ -1,38 +1,51 @@
 # Implementation Status
 
-## M0 closure verification (2026-12-18)
+## M0 closure verification (2026-12-21)
 
-This is the latest verification record for the current checkout and supersedes the modernization status and historical audits below where they conflict. Existing uncommitted work was preserved. No M1 or business feature work was started.
+This is the latest verification record for the current checkout and supersedes conflicting historical claims below. The project database URL was loaded from `.env`; no disposable PostgreSQL was started in this follow-up.
+
+### Owner-Approved M0 Deferrals and Exceptions
+
+The project owner approved these exclusions on 2026-12-21. They are decisions about M0 acceptance, not successful verification, and do not alter SRS, HLD, LLD, or Engineering Standards.
+
+| Item | Classification | Evidence and future checkpoint |
+| --- | --- | --- |
+| Existing five-test Testcontainers ledger constraints suite | **DEFERRED — BEFORE M3** | Not run for this closure; suite and existing concurrent-post test remain intact. Run the full suite before M3 (Money). |
+| Two moderate Expo-transitive `minimatch` advisories | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 affect `minimatch@10.2.6`, reached through Expo 58 → `@expo/fingerprint@0.22.0`. Reassess before public production release. No incompatible override or dependency change was made. |
+| 96 Gitleaks matches in ignored dependency cache | **ACCEPTED SCANNING-SCOPE EXCLUSION** | All reported paths are under ignored `.pnpm-store/v11/files`. No matched values are recorded and findings are not individually cleared. Tracked/unignored source and Git-history scans passed. Routine source scanning excludes ignored dependency caches; dependency risk remains covered by package audit. |
+| Hosted GitHub Actions CI | **NOT VERIFIED; DEFERRED — BEFORE MERGE** | No push, PR, or remote workflow was initiated. Hosted CI is a pre-merge/release checkpoint. |
+| Test-only append-only ledger transaction `test:constraints` | **ACKNOWLEDGED — NO ACTION** | Existing evidence shows no ledger entries or balance impact. Preserve the row and follow `docs/runbooks/ledger-mismatch.md`; no cleanup or mutation is authorized or required. |
 
 ### Final outcome
 
-**M0 PARTIALLY COMPLETE.** The worker shutdown test and webhook intake replay test pass, but code review shows those tests do not prove actual scheduled-job execution or outbox handler delivery. The required HTTP request replay behavior is also absent. M0 must not be closed, and M1 remains paused.
+**M0 COMPLETED — OWNER-APPROVED DEFERRALS.** The project owner’s latest direction approves M0 closure and progression to M1 with the exceptions below, including the incomplete alert rules/signals in Engineering Standards §9.2 item 13. This status records a milestone acceptance decision; it does not claim the deferred checks or alerts passed. The alerting gap is a known follow-up to address before production operations depend on these alerts.
 
-### Follow-up verification (2026-12-21)
+### Latest follow-up
 
-This follow-up supersedes the worker gap descriptions immediately above and in earlier historical tables. It does not supersede the unresolved HTTP idempotency, observability, provider, security-scan, or hosted-CI findings.
+- **HTTP idempotency (LLD 8.5): PASS locally.** `@IdempotentPost()` opts in individual POST handlers. The interceptor validates the key, scopes by server-authenticated user and method/endpoint, calculates its own request hash, replays stored status/body for 24 hours, returns 422 on changed payload, releases failed reservations, and uses a renewable 5-minute reservation lease with a fencing token. It does not accept client-supplied identity or request hashes. Test-only auth and routes perform real notification writes; no production authenticated product POST route exists yet.
+- **Project database and migrations:** A read-only inventory confirmed `creator_membership` had zero user tables before migration. `pnpm db:deploy` then applied all three checked-in migrations successfully: initial schema, outbox delivery, and HTTP idempotency. API and worker integration tests ran against this project database and configured Redis; test rows were scoped and cleaned. No backup was taken.
+- **Important database test artifact:** A later attempt to adapt the DB ledger integration suite to a temporary schema did not isolate Prisma model queries as intended. That attempt left one `LedgerTransaction` row with idempotency key `test:constraints` and no entries. Its test users, ledger accounts, and idempotency records were removed by exact key/ID. Automatic review rejected a broad `TRUNCATE ... CASCADE` cleanup as too wide; that command was not retried. The append-only transaction row remains. The ledger mismatch runbook says not to edit ledger rows or balances; this row has no entries and no balance impact, so no reversal is appropriate. The cause is recorded here. The DB ledger suite has been restored to its prior Testcontainers-based implementation and was not rerun under the no-disposable-PostgreSQL instruction.
+- **Integration tests on project services:** API passed 12/12; worker passed 11/11; the new rollback-only `pnpm --filter @creator/db test:project-int` passed 1/1. **24 project-service integration tests passed**. The new ledger test found and fixed a unique-key race: ledger transaction insertion now uses `ON CONFLICT DO NOTHING`, allowing a same-transaction replay lookup without aborting PostgreSQL transaction state. Its fixture transaction is rolled back. The existing five-test ledger constraints suite remains Testcontainers-based and was not run because disposable PostgreSQL is prohibited.
+- **Metrics:** API request count and duration plus worker backlog, processed, retry, and dead-letter metrics now use OpenTelemetry with Prometheus scrape endpoints (API 9464, worker 9465 by default). Direct dependency `@opentelemetry/exporter-prometheus` 0.303.0 was added to API and worker with no version upgrades. API and worker exporter unit tests pass.
+- **Other local checks:** `pnpm test:unit` passed 35 tests; `pnpm typecheck`, `pnpm lint`, `pnpm format`, and `pnpm build` passed locally on Node 26.15.1 / pnpm 12.30.1. `pnpm security:secrets` and `pnpm security:licenses` passed.
+- **Migration drift:** `pnpm db:diff` now passes and reports `No difference detected` after the shadow-database permissions were fixed. A rerun of `pnpm db:deploy` reported no pending migrations.
+- **Security and CI carry-forward:** `pnpm security:audit` still reports two moderate Expo-transitive `minimatch` advisories; no compatible fix or override was applied. The 96 ignored pnpm-store Gitleaks findings remain individually unattributed. Hosted CI/cloud deployment is unverified; no push was performed.
 
-- **Worker runtime:** implemented handler dispatch for injected outbox/job handlers, PostgreSQL `FOR UPDATE SKIP LOCKED` claims, worker leases, persisted retries, 10-attempt outbox dead-lettering, 8-attempt job dead-lettering, expired-job recovery, and graceful loop shutdown. Production handler registration remains empty: provider/business event execution (including `WEBHOOK_PROCESS`) is not implemented because the required application/provider behavior is outside M0 and no provider has been approved. Unknown types become observable dead letters; they are not acknowledged as successful.
-- **Worker verification:** the final root `pnpm test:int` passed with 11 worker tests against isolated PostgreSQL: due-job execution, outbox handler execution/retry/exhaustion through the 10-attempt DEAD state, concurrent job and outbox claims, job retries through DEAD, expired-lease restart recovery, unsupported type handling, webhook replay, and a physical child worker process restart. The test-only handlers are confined to integration test code.
-- **Adapters:** contract tests now call every method on each of the eight local fake adapter interfaces and check invalid empty payment webhook input. `pnpm --filter @creator/adapters test:unit` passed: 5 tests across 2 files. This verifies fakes only, not live vendor integrations.
-- **Full local gates:** `pnpm typecheck`, `pnpm lint`, and `pnpm format` passed after the final worker logging edit. `pnpm test:unit` passed with 20 tests; the final `pnpm test:int` passed with 17 tests (DB 4, API 2, worker 11); and `pnpm build` passed including web and Expo exports. Commands were run on Node.js 26.15.1 / pnpm 12.30.1.
-- **Disposable database details:** worker/API integration used disposable PostgreSQL 16 at port 15432 and Redis 8.12.2 at port 16379. The DB ledger test created its own disposable PostgreSQL 19 Testcontainer and passed. The project PostgreSQL volumes were not used or modified and no backup was taken. The initial and new checked-in SQL migrations were applied directly to the throwaway worker/API database because `pnpm db:deploy` exited 1 with an empty `Schema engine error:` on both PostgreSQL 19 and 16. Therefore Prisma migration deployment/drift verification is **BLOCKED**, despite SQL-backed integration tests passing.
-- **Remaining M0 gaps:** LLD 8.5 HTTP idempotency middleware/24-hour expiry/replay and concurrency tests are absent; no reusable TestContext/builders or shared FakeClock exists; ledger randomized property and concurrent-hold tests are absent; no API/worker metrics service or exporter exists; real webhook processing/provider handler registration is absent. None are marked complete by compilation or generic worker tests.
-- **Security/CI carry-forward:** no dependencies changed. The two moderate Expo-transitive `minimatch` advisories and the 96 ignored pnpm-store Gitleaks matches remain as recorded below and were not re-scanned in this follow-up. Their package-level origins remain unmapped. No current-commit hosted CI run exists; no push was performed.
+| Follow-up criterion                         | Status       | Evidence                                                                                                                                        |
+| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP idempotency lifecycle                  | PASS locally | 12 real HTTP integration tests against project DB/Redis.                                                                                        |
+| Worker dispatch, retries, restart           | PASS locally | 11 worker integration tests; API and worker total is 23 against project DB/Redis.                                                               |
+| Database ledger integration                 | PARTIAL      | New rollback-only concurrent-post test passed on project DB; five-test constraints suite is owner-deferred until before M3. |
+| Project migrations                          | PASS locally | `pnpm db:deploy` applied all 3 migrations to the initially empty project DB.                                                                    |
+| Migration drift                             | PASS locally | `pnpm db:diff` reports no difference after shadow permissions were fixed.                                                                       |
+| API/worker metrics                          | PASS locally | Prometheus scrape tests pass for both services; bounded labels in instrumentation.                                                              |
+| FakeClock / TestContext / ledger properties | PARTIAL      | FakeClock, TestContext, randomized balance properties and one live concurrent ledger test pass; full DB suite remains unrun.                    |
+| Local quality/build gates                   | PASS locally | unit 35; typecheck, lint, format and build pass.                                                                                                |
+| Dependency and secret follow-up             | ACCEPTED / EXCLUDED | Secret/license checks pass; advisories are accepted temporary risk and ignored-cache findings are an approved scanning-scope exclusion. |
+| Hosted CI                                   | NOT VERIFIED / DEFERRED | Required before merge; not an M0 development blocker under owner-approved policy. |
+| Engineering Standards §9.2 item 13 alerts | **OWNER-APPROVED M0 EXCEPTION** | Alert rules/signals for webhook backlog, outbox lag, DEAD jobs, and ledger mismatch are absent or incomplete; address before production operations depend on them. |
 
-| Follow-up criterion                       | Status       | Evidence                                                                                                                                                 |
-| ----------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Worker claim and dispatch infrastructure  | PASS         | Worker integration suite proves persisted job/outbox handler outcomes and concurrent skip-locked behavior.                                               |
-| Production business/event handlers        | BLOCKED      | No approved payment/verification provider or product business services; production registry is empty. Webhook job therefore dead-letters as unsupported. |
-| HTTP idempotency (LLD 8.5)                | FAIL         | No HTTP interceptor/middleware, 24-hour expiry field, or API replay integration coverage.                                                                |
-| Adapter fake contracts                    | PASS         | All interface methods are called by local fake contract tests; no vendor integration claimed.                                                            |
-| Shared test utilities / ledger properties | FAIL         | Reusable TestContext/builders/FakeClock and randomized/concurrent ledger coverage are still absent.                                                      |
-| OTel metrics                              | FAIL         | Service-name SDK exists; required request/worker/backlog/retry/dead metrics and exporter do not.                                                         |
-| Prisma migration CLI verification         | BLOCKED      | `pnpm db:deploy` exits 1 with empty schema-engine diagnostic; SQL was applied only to throwaway PostgreSQL.                                              |
-| Local quality/build gates                 | PASS         | All six root gates passed; typecheck/lint/format were rerun after the final logging edit.                                                                |
-| Hosted CI                                 | NOT VERIFIED | No run for the current unpushed checkout.                                                                                                                |
-
-**M0 is not closed.** The exact next task is LLD 8.5 HTTP idempotency: add a 24-hour idempotency record lifecycle and Nest request interceptor for explicitly marked POST operations, scoped by authenticated user and endpoint, replay stored status/body, reject hash conflicts with 422, release reservations on failed operations, and prove concurrent/expired/malformed/missing-key behavior using API integration tests. Keep M1 paused.
+**M0 COMPLETED — OWNER-APPROVED DEFERRALS.** M1 may begin. The alerting gap is an owner-approved M0 acceptance exception and remains an operational follow-up; the ledger suite, advisories, cache scan, hosted CI, and ledger artifact retain the classifications and checkpoints above.
 
 ### Environment and application verification
 
@@ -95,9 +108,9 @@ This follow-up supersedes the worker gap descriptions immediately above and in e
 6. **High — hosted verification:** after review and authorization to publish the current work, run the complete GitHub Actions workflow on the exact reviewed commit and resolve any failures.
 7. **Compatibility — runtime support:** reconcile the Node 26 project requirement with Prisma 7.10.1's published/install-time supported Node lines before treating the combination as vendor-supported.
 
-**Exact next task:** implement outbox handler dispatch and scheduled-job execution, then add an integration test proving real work is recovered idempotently after a worker restart using disposable PostgreSQL. Do not start M1.
+**Historical next task (superseded):** outbox/scheduled-job work was subsequently implemented; M1 is authorized by the current owner-approved closure decision.
 
-## Technology stack modernization status (2026-12-18)
+## Historical technology stack modernization status (2026-12-18; superseded by M0 closure above)
 
 This section supersedes the earlier recovery audit below for the current checkout. M0 business scope has not changed and M1 has not started.
 
@@ -114,7 +127,7 @@ This section supersedes the earlier recovery audit below for the current checkou
 
 ### M0 conclusion and next work
 
-**M0 is not closed.** This repository is ready to resume M0 verification, but closure still requires a full run on Node 26.13.0, triage/treatment of the two moderate dependency advisories and 96 ignored/generated-content scanner findings, a Compose service startup without the port conflict, and hosted CI evidence if hosted verification is an M0 gate. Confirm the Go 1.27.5 MinIO source build before treating that path as verified. No M1 work should begin during these follow-ups.
+**Historical conclusion (superseded):** this earlier record listed pending verification items that were subsequently reviewed. See the current M0 completion decision and owner-approved classifications at the top of this document.
 
 **Exact next task:** run the frozen install, full check suite and security audit with Node 26.13.0; use non-conflicting ports or stop the unrelated local Redis listener to verify all Compose services, and rerun the CI MinIO source-build step. Preserve both PostgreSQL volumes and keep the PG16 rollback volume available.
 
@@ -145,9 +158,9 @@ The current checks do not establish that M0 is closed. Previous detailed M0 test
 
 ### M0 recovery conclusion
 
-**M0 is not closed by this audit.** The repository has substantial M0 foundation code, database artifacts and integration tests, but its current verification is incomplete: typecheck could not start, the requested lint/unit/integration/build commands were not freshly executed, and the repository-wide format check has not been rerun after formatting these documents. There is also no hosted CI or cloud evidence. The frontend code remains a routing/bootstrap foundation; no visitor, creator or admin business screens are complete. Provider integrations and cloud choices remain blocked/deferred as tracked in `OPEN_DECISIONS.md`.
+**Historical conclusion (superseded):** this audit predates the current local verification and owner-approved M0 closure policy. Hosted CI remains deferred as described above; M1 is authorized to begin.
 
-**Exact next task:** run the pinned pnpm 10.18.3 toolchain in a suitable local environment, then rerun `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm test:unit`, `pnpm test:int`, and `pnpm build`; diagnose actual failures and refresh this record with command output. Do not begin M1 until that verification and the M0 exit criteria are resolved.
+**Historical next task (superseded):** the current local verification is recorded at the top of this document; owner-approved policy authorizes M1 progression.
 
 **Analysis date:** 2026-12-17  
 **Scope:** Phase 1 documentation and M0 Foundation implementation  
@@ -182,7 +195,7 @@ The source documents are design baselines, not implementation evidence.
 
 | Milestone                     | Scope                                                                                           | Status                                    | Blocking conditions                                                                                                              |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| M0 Foundation                 | Monorepo, CI, PostgreSQL, Redis, MinIO, outbox, scheduler, idempotency, adapters, observability | **IMPLEMENTED; CURRENT AUDIT INCOMPLETE** | Required checks not freshly run due pnpm toolchain bootstrap failure; hosted CI/cloud not verified; coverage policy remains open |
+| M0 Foundation                 | Monorepo, CI, PostgreSQL, Redis, MinIO, outbox, scheduler, idempotency, adapters, observability | **COMPLETED — OWNER-APPROVED DEFERRALS** | See owner-approved exceptions and remaining risks above; hosted CI deferred before merge. |
 | M1 Identity and creators      | Registration, 18+, sessions, creator/verification, admin MFA                                    | **NOT IMPLEMENTED**                       | OD-01/OD-04/OD-06/OD-15 for final scope                                                                                          |
 | M2 Content and media          | Upload, media pipeline, previews, posts, signed delivery                                        | **NOT IMPLEMENTED**                       | OD-14/OD-17/OD-21                                                                                                                |
 | M3 Money                      | Ledger, packs, checkout, webhooks, subscriptions, chargebacks, payouts                          | **NOT IMPLEMENTED**                       | OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                                                                              |

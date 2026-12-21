@@ -39,7 +39,12 @@ export type IdempotencyKeyMinAggregateOutputType = {
   scope: string | null
   key: string | null
   requestHash: string | null
+  status: $Enums.IdempotencyStatus | null
+  reservationToken: string | null
+  reservationExpiresAt: Date | null
   responseStatus: number | null
+  responseHasBody: boolean | null
+  expiresAt: Date | null
   createdAt: Date | null
 }
 
@@ -48,7 +53,12 @@ export type IdempotencyKeyMaxAggregateOutputType = {
   scope: string | null
   key: string | null
   requestHash: string | null
+  status: $Enums.IdempotencyStatus | null
+  reservationToken: string | null
+  reservationExpiresAt: Date | null
   responseStatus: number | null
+  responseHasBody: boolean | null
+  expiresAt: Date | null
   createdAt: Date | null
 }
 
@@ -57,8 +67,13 @@ export type IdempotencyKeyCountAggregateOutputType = {
   scope: number
   key: number
   requestHash: number
+  status: number
+  reservationToken: number
+  reservationExpiresAt: number
   responseStatus: number
   responseBody: number
+  responseHasBody: number
+  expiresAt: number
   createdAt: number
   _all: number
 }
@@ -77,7 +92,12 @@ export type IdempotencyKeyMinAggregateInputType = {
   scope?: true
   key?: true
   requestHash?: true
+  status?: true
+  reservationToken?: true
+  reservationExpiresAt?: true
   responseStatus?: true
+  responseHasBody?: true
+  expiresAt?: true
   createdAt?: true
 }
 
@@ -86,7 +106,12 @@ export type IdempotencyKeyMaxAggregateInputType = {
   scope?: true
   key?: true
   requestHash?: true
+  status?: true
+  reservationToken?: true
+  reservationExpiresAt?: true
   responseStatus?: true
+  responseHasBody?: true
+  expiresAt?: true
   createdAt?: true
 }
 
@@ -95,8 +120,13 @@ export type IdempotencyKeyCountAggregateInputType = {
   scope?: true
   key?: true
   requestHash?: true
+  status?: true
+  reservationToken?: true
+  reservationExpiresAt?: true
   responseStatus?: true
   responseBody?: true
+  responseHasBody?: true
+  expiresAt?: true
   createdAt?: true
   _all?: true
 }
@@ -192,8 +222,13 @@ export type IdempotencyKeyGroupByOutputType = {
   scope: string
   key: string
   requestHash: string
+  status: $Enums.IdempotencyStatus
+  reservationToken: string | null
+  reservationExpiresAt: Date | null
   responseStatus: number | null
   responseBody: runtime.JsonValue | null
+  responseHasBody: boolean
+  expiresAt: Date
   createdAt: Date
   _count: IdempotencyKeyCountAggregateOutputType | null
   _avg: IdempotencyKeyAvgAggregateOutputType | null
@@ -225,8 +260,13 @@ export type IdempotencyKeyWhereInput = {
   scope?: Prisma.StringFilter<"IdempotencyKey"> | string
   key?: Prisma.StringFilter<"IdempotencyKey"> | string
   requestHash?: Prisma.StringFilter<"IdempotencyKey"> | string
+  status?: Prisma.EnumIdempotencyStatusFilter<"IdempotencyKey"> | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.StringNullableFilter<"IdempotencyKey"> | string | null
+  reservationExpiresAt?: Prisma.DateTimeNullableFilter<"IdempotencyKey"> | Date | string | null
   responseStatus?: Prisma.IntNullableFilter<"IdempotencyKey"> | number | null
   responseBody?: Prisma.JsonNullableFilter<"IdempotencyKey">
+  responseHasBody?: Prisma.BoolFilter<"IdempotencyKey"> | boolean
+  expiresAt?: Prisma.DateTimeFilter<"IdempotencyKey"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"IdempotencyKey"> | Date | string
 }
 
@@ -235,8 +275,13 @@ export type IdempotencyKeyOrderByWithRelationInput = {
   scope?: Prisma.SortOrder
   key?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  reservationToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  reservationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   responseStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   responseBody?: Prisma.SortOrderInput | Prisma.SortOrder
+  responseHasBody?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -249,8 +294,13 @@ export type IdempotencyKeyWhereUniqueInput = Prisma.AtLeast<{
   scope?: Prisma.StringFilter<"IdempotencyKey"> | string
   key?: Prisma.StringFilter<"IdempotencyKey"> | string
   requestHash?: Prisma.StringFilter<"IdempotencyKey"> | string
+  status?: Prisma.EnumIdempotencyStatusFilter<"IdempotencyKey"> | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.StringNullableFilter<"IdempotencyKey"> | string | null
+  reservationExpiresAt?: Prisma.DateTimeNullableFilter<"IdempotencyKey"> | Date | string | null
   responseStatus?: Prisma.IntNullableFilter<"IdempotencyKey"> | number | null
   responseBody?: Prisma.JsonNullableFilter<"IdempotencyKey">
+  responseHasBody?: Prisma.BoolFilter<"IdempotencyKey"> | boolean
+  expiresAt?: Prisma.DateTimeFilter<"IdempotencyKey"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"IdempotencyKey"> | Date | string
 }, "id" | "scope_key">
 
@@ -259,8 +309,13 @@ export type IdempotencyKeyOrderByWithAggregationInput = {
   scope?: Prisma.SortOrder
   key?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  reservationToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  reservationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   responseStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   responseBody?: Prisma.SortOrderInput | Prisma.SortOrder
+  responseHasBody?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.IdempotencyKeyCountOrderByAggregateInput
   _avg?: Prisma.IdempotencyKeyAvgOrderByAggregateInput
@@ -277,8 +332,13 @@ export type IdempotencyKeyScalarWhereWithAggregatesInput = {
   scope?: Prisma.StringWithAggregatesFilter<"IdempotencyKey"> | string
   key?: Prisma.StringWithAggregatesFilter<"IdempotencyKey"> | string
   requestHash?: Prisma.StringWithAggregatesFilter<"IdempotencyKey"> | string
+  status?: Prisma.EnumIdempotencyStatusWithAggregatesFilter<"IdempotencyKey"> | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.StringNullableWithAggregatesFilter<"IdempotencyKey"> | string | null
+  reservationExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"IdempotencyKey"> | Date | string | null
   responseStatus?: Prisma.IntNullableWithAggregatesFilter<"IdempotencyKey"> | number | null
   responseBody?: Prisma.JsonNullableWithAggregatesFilter<"IdempotencyKey">
+  responseHasBody?: Prisma.BoolWithAggregatesFilter<"IdempotencyKey"> | boolean
+  expiresAt?: Prisma.DateTimeWithAggregatesFilter<"IdempotencyKey"> | Date | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"IdempotencyKey"> | Date | string
 }
 
@@ -287,8 +347,13 @@ export type IdempotencyKeyCreateInput = {
   scope: string
   key: string
   requestHash: string
+  status?: $Enums.IdempotencyStatus
+  reservationToken?: string | null
+  reservationExpiresAt?: Date | string | null
   responseStatus?: number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: boolean
+  expiresAt: Date | string
   createdAt?: Date | string
 }
 
@@ -297,8 +362,13 @@ export type IdempotencyKeyUncheckedCreateInput = {
   scope: string
   key: string
   requestHash: string
+  status?: $Enums.IdempotencyStatus
+  reservationToken?: string | null
+  reservationExpiresAt?: Date | string | null
   responseStatus?: number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: boolean
+  expiresAt: Date | string
   createdAt?: Date | string
 }
 
@@ -307,8 +377,13 @@ export type IdempotencyKeyUpdateInput = {
   scope?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
   requestHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIdempotencyStatusFieldUpdateOperationsInput | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reservationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -317,8 +392,13 @@ export type IdempotencyKeyUncheckedUpdateInput = {
   scope?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
   requestHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIdempotencyStatusFieldUpdateOperationsInput | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reservationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -327,8 +407,13 @@ export type IdempotencyKeyCreateManyInput = {
   scope: string
   key: string
   requestHash: string
+  status?: $Enums.IdempotencyStatus
+  reservationToken?: string | null
+  reservationExpiresAt?: Date | string | null
   responseStatus?: number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: boolean
+  expiresAt: Date | string
   createdAt?: Date | string
 }
 
@@ -337,8 +422,13 @@ export type IdempotencyKeyUpdateManyMutationInput = {
   scope?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
   requestHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIdempotencyStatusFieldUpdateOperationsInput | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reservationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -347,8 +437,13 @@ export type IdempotencyKeyUncheckedUpdateManyInput = {
   scope?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
   requestHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIdempotencyStatusFieldUpdateOperationsInput | $Enums.IdempotencyStatus
+  reservationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reservationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   responseBody?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  responseHasBody?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -362,8 +457,13 @@ export type IdempotencyKeyCountOrderByAggregateInput = {
   scope?: Prisma.SortOrder
   key?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  reservationToken?: Prisma.SortOrder
+  reservationExpiresAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   responseBody?: Prisma.SortOrder
+  responseHasBody?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -376,7 +476,12 @@ export type IdempotencyKeyMaxOrderByAggregateInput = {
   scope?: Prisma.SortOrder
   key?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  reservationToken?: Prisma.SortOrder
+  reservationExpiresAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
+  responseHasBody?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -385,12 +490,21 @@ export type IdempotencyKeyMinOrderByAggregateInput = {
   scope?: Prisma.SortOrder
   key?: Prisma.SortOrder
   requestHash?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  reservationToken?: Prisma.SortOrder
+  reservationExpiresAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
+  responseHasBody?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type IdempotencyKeySumOrderByAggregateInput = {
   responseStatus?: Prisma.SortOrder
+}
+
+export type EnumIdempotencyStatusFieldUpdateOperationsInput = {
+  set?: $Enums.IdempotencyStatus
 }
 
 
@@ -400,8 +514,13 @@ export type IdempotencyKeySelect<ExtArgs extends runtime.Types.Extensions.Intern
   scope?: boolean
   key?: boolean
   requestHash?: boolean
+  status?: boolean
+  reservationToken?: boolean
+  reservationExpiresAt?: boolean
   responseStatus?: boolean
   responseBody?: boolean
+  responseHasBody?: boolean
+  expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["idempotencyKey"]>
 
@@ -410,8 +529,13 @@ export type IdempotencyKeySelectCreateManyAndReturn<ExtArgs extends runtime.Type
   scope?: boolean
   key?: boolean
   requestHash?: boolean
+  status?: boolean
+  reservationToken?: boolean
+  reservationExpiresAt?: boolean
   responseStatus?: boolean
   responseBody?: boolean
+  responseHasBody?: boolean
+  expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["idempotencyKey"]>
 
@@ -420,8 +544,13 @@ export type IdempotencyKeySelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   scope?: boolean
   key?: boolean
   requestHash?: boolean
+  status?: boolean
+  reservationToken?: boolean
+  reservationExpiresAt?: boolean
   responseStatus?: boolean
   responseBody?: boolean
+  responseHasBody?: boolean
+  expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["idempotencyKey"]>
 
@@ -430,12 +559,17 @@ export type IdempotencyKeySelectScalar = {
   scope?: boolean
   key?: boolean
   requestHash?: boolean
+  status?: boolean
+  reservationToken?: boolean
+  reservationExpiresAt?: boolean
   responseStatus?: boolean
   responseBody?: boolean
+  responseHasBody?: boolean
+  expiresAt?: boolean
   createdAt?: boolean
 }
 
-export type IdempotencyKeyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "scope" | "key" | "requestHash" | "responseStatus" | "responseBody" | "createdAt", ExtArgs["result"]["idempotencyKey"]>
+export type IdempotencyKeyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "scope" | "key" | "requestHash" | "status" | "reservationToken" | "reservationExpiresAt" | "responseStatus" | "responseBody" | "responseHasBody" | "expiresAt" | "createdAt", ExtArgs["result"]["idempotencyKey"]>
 
 export type $IdempotencyKeyPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "IdempotencyKey"
@@ -445,8 +579,13 @@ export type $IdempotencyKeyPayload<ExtArgs extends runtime.Types.Extensions.Inte
     scope: string
     key: string
     requestHash: string
+    status: $Enums.IdempotencyStatus
+    reservationToken: string | null
+    reservationExpiresAt: Date | null
     responseStatus: number | null
     responseBody: runtime.JsonValue | null
+    responseHasBody: boolean
+    expiresAt: Date
     createdAt: Date
   }, ExtArgs["result"]["idempotencyKey"]>
   composites: {}
@@ -875,8 +1014,13 @@ export interface IdempotencyKeyFieldRefs {
   readonly scope: Prisma.FieldRef<"IdempotencyKey", 'String'>
   readonly key: Prisma.FieldRef<"IdempotencyKey", 'String'>
   readonly requestHash: Prisma.FieldRef<"IdempotencyKey", 'String'>
+  readonly status: Prisma.FieldRef<"IdempotencyKey", 'IdempotencyStatus'>
+  readonly reservationToken: Prisma.FieldRef<"IdempotencyKey", 'String'>
+  readonly reservationExpiresAt: Prisma.FieldRef<"IdempotencyKey", 'DateTime'>
   readonly responseStatus: Prisma.FieldRef<"IdempotencyKey", 'Int'>
   readonly responseBody: Prisma.FieldRef<"IdempotencyKey", 'Json'>
+  readonly responseHasBody: Prisma.FieldRef<"IdempotencyKey", 'Boolean'>
+  readonly expiresAt: Prisma.FieldRef<"IdempotencyKey", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"IdempotencyKey", 'DateTime'>
 }
     

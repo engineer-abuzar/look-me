@@ -272,6 +272,11 @@ enum WebhookStatus {
   FAILED
 }
 
+enum IdempotencyStatus {
+  PROCESSING
+  COMPLETE
+}
+
 enum PushPlatform {
   IOS
   ANDROID
@@ -337,6 +342,7 @@ model AuthIdentity {
 
 model RefreshToken {
   id           String    @id @default(cuid())
+  sessionId    String
   userId       String
   tokenHash    String    @unique
   deviceInfo   String?
@@ -348,6 +354,7 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([sessionId, expiresAt])
 }
 
 model VerificationRecord {
@@ -1144,14 +1151,20 @@ model PushToken {
 }
 
 model IdempotencyKey {
-  id             String   @id @default(cuid())
-  scope          String
-  key            String
-  requestHash    String
-  responseStatus Int?
-  responseBody   Json?
-  createdAt      DateTime @db.Timestamptz(3) @default(now())
+  id                String            @id @default(cuid())
+  scope             String
+  key               String
+  requestHash       String
+  status            IdempotencyStatus @default(PROCESSING)
+  reservationToken  String?
+  reservationExpiresAt DateTime?       @db.Timestamptz(3)
+  responseStatus    Int?
+  responseBody      Json?
+  responseHasBody   Boolean           @default(false)
+  expiresAt         DateTime          @db.Timestamptz(3)
+  createdAt         DateTime          @db.Timestamptz(3) @default(now())
 
   @@unique([scope, key])
   @@index([createdAt])
+  @@index([expiresAt])
 }

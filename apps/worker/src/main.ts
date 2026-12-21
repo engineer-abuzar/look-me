@@ -3,8 +3,11 @@ import { SystemClock } from '@creator/domain';
 import pino from 'pino';
 import { WorkerRuntime } from './jobs.js';
 import { Redis } from 'ioredis';
+import { createObservabilitySdk } from './observability.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
+const observability = createObservabilitySdk();
+observability.start();
 const prisma = createPrismaClient();
 const runtime = new WorkerRuntime(prisma, new SystemClock(), logger);
 const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
@@ -31,4 +34,5 @@ loop()
   .finally(async () => {
     redis.disconnect();
     await prisma.$disconnect();
+    await observability.shutdown();
   });

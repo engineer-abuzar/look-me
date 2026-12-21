@@ -2,22 +2,29 @@
 
 ## M0 closure follow-up (2026-12-21)
 
-The worker runtime now has injected handler dispatch, lease-based claims, persisted retry/dead-letter outcomes, and restart/concurrency integration coverage. Root local typecheck, lint, formatting, unit, integration, and build gates passed in this follow-up. M0 remains **OPEN**: production business handlers are unregistered, LLD 8.5 HTTP idempotency is absent, test utilities and ledger property coverage are incomplete, OTel metrics are absent, and Prisma migration deployment is blocked by a schema-engine failure with no diagnostic. No M1 work or push was performed.
+HTTP idempotency, API/worker metrics, and the project schema migrations are implemented. The initially empty project database received the three checked-in migrations via `pnpm db:deploy`. 24 project-service integration tests passed (API 12, worker 11, rollback-only project ledger concurrency 1) against project PostgreSQL/Redis. Root unit (35), typecheck, lint, format and build passed. M0 is **COMPLETED — OWNER-APPROVED DEFERRALS**. The project owner authorized M1 progression, including acceptance of the incomplete Engineering Standards §9.2 item 13 first alerts (webhook backlog, outbox lag, `DEAD` jobs, ledger mismatch) as a known post-M0 operational follow-up. This does not claim those alerts are implemented or verified.
 
-Next execution order:
+### Owner-Approved M0 Deferrals and Exceptions
 
-1. Implement and integration-test LLD 8.5 HTTP idempotency, including 24-hour expiry, replay, conflict, concurrent reservation, failure retry, and key validation.
-2. Add shared TestContext/builders/FakeClock and randomized/concurrent PostgreSQL ledger tests.
-3. Add vendor-neutral OTel metrics service/export path with bounded labels and API/worker integration tests.
-4. Resolve Prisma schema-engine migration verification and rerun migration/drift checks on disposable PostgreSQL.
-5. Map/classify ignored pnpm-store Gitleaks matches and recheck current dependency advisories without incompatible overrides.
-6. Run the full CI-equivalent gate after remaining fixes; hosted CI remains unverified until an authorized push/run.
+| Item | Classification | Future checkpoint |
+| --- | --- | --- |
+| Five-test Testcontainers ledger constraints suite | **DEFERRED — BEFORE M3** | Not run; preserve suite and concurrent-post test. Execute before M3 (Money). |
+| Two moderate `minimatch` advisories (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`; Expo 58 → `@expo/fingerprint@0.22.0` → `minimatch@10.2.6`) | **ACCEPTED TEMPORARY RISK — BEFORE RELEASE** | Reassess before public production release; no incompatible override or dependency change. |
+| 96 Gitleaks findings under ignored `.pnpm-store/v11/files` | **ACCEPTED SCANNING-SCOPE EXCLUSION** | No values disclosed and no individual findings claimed cleared. Retain passing tracked/unignored source and Git-history results; routine source scans exclude ignored dependency cache. |
+| Hosted GitHub Actions CI | **NOT VERIFIED; DEFERRED — BEFORE MERGE** | No push, PR, or workflow triggered. Complete before merge/release. |
+| Existing test-only `LedgerTransaction` with key `test:constraints` | **ACKNOWLEDGED — NO ACTION** | No entries or balance impact; preserve it under the ledger runbook. |
 
-Production event handler implementation remains gated on domain services and provider decisions in `OPEN_DECISIONS.md`; unsupported job/outbox types currently dead-letter visibly.
+These are owner-approved M0 policy exceptions, not passed checks and not amendments to SRS, HLD, LLD, or Engineering Standards.
 
-## M0 closure follow-up (2026-12-18)
+### Owner-accepted post-M0 follow-up
 
-The latest local verification is recorded in `IMPLEMENTATION_STATUS.md`. M0 is **PARTIALLY COMPLETE** and M1 remains paused. Node.js 26.15.1 and pnpm 12.30.1 are installed; frozen install, typecheck, lint, formatting, the defined unit and integration test suites, build, Expo compatibility check, Prisma validation/migration/drift, OpenAPI parity, MinIO source build and authenticated S3 health checks passed locally. The worker shutdown path was fixed so the physical restart integration test passes.
+Engineering Standards §9.2 item 13 first alerts are incomplete: the repository has runbooks and basic metrics, but no alert-rule configuration; webhook backlog age, outbox lag, and ledger mismatch signals are absent, and the `DEAD` counter is not connected to an alert. The owner accepted this gap as an M0 closure exception. Implement and verify these alerts with links to their runbooks before production operations depend on them. This follow-up does not block M1. The other owner-approved checkpoints remain as listed above.
+
+Metrics endpoints and idempotency implementation/evidence are detailed in `IMPLEMENTATION_STATUS.md`. Production auth/business handler registration remains gated by open provider decisions in `OPEN_DECISIONS.md`.
+
+## Historical M0 closure follow-up (2026-12-18; superseded by owner-approved policy above)
+
+Historical statement, superseded by the current closure decision at the top of this plan: M0 is **COMPLETED — OWNER-APPROVED DEFERRALS** and M1 is authorized. Node.js 26.15.1 and pnpm 12.30.1 are installed; frozen install, typecheck, lint, formatting, the defined unit and integration test suites, build, Expo compatibility check, Prisma validation/migration/drift, OpenAPI parity, MinIO source build and authenticated S3 health checks passed locally. The worker shutdown path was fixed so the physical restart integration test passes.
 
 Historical modernization results below remain as historical evidence. They must not be used as current verification where they conflict with the closure record.
 
@@ -32,13 +39,13 @@ Historical modernization results below remain as historical evidence. They must 
 7. Resolve the Node 26 / Prisma 7.10.1 support mismatch using supported, lockfile-verified versions.
 8. After code review and authorization to publish, run all CI gates on the exact reviewed commit. The latest remote run on `6ea251b91c418f235c47608016128ca7ec57c03c` failed at formatting and did not execute later gates; it is not evidence for the current uncommitted tree.
 
-**Immediate next task:** complete item 1 (outbox and scheduled-job handler dispatch with real restart recovery), then continue this ordered list. Do not begin M1 until every mandatory M0 gate has PASS evidence and hosted CI is green.
+**Historical next task (superseded):** the outbox and scheduled-job handler work was subsequently implemented and verified; hosted CI is deferred before merge under the owner-approved policy above.
 
-## Stack modernization follow-up gate (2026-12-18)
+## Historical stack modernization follow-up gate (2026-12-18; superseded by owner-approved policy above)
 
 The M0 code and technology modernization are implemented in the existing repository. Typecheck, lint, format, unit/integration suites, build, Prisma validation/deploy/drift, Expo compatibility and platform exports passed on local Node 22.23.5 with pnpm 12.30.1. M0 remains **open** because the configured Node 26.13.0 runtime has not been locally verified, the production audit has two moderate Expo-transitive `minimatch` findings, the broad Gitleaks scan was interrupted after 6m17s with 96 untriaged ignored/generated-content findings (tracked/unignored files and Git history passed), the combined Compose service startup hit host port 6379 conflict, and the Go 1.27.5 MinIO source build and hosted CI remain unverified.
 
-**Immediate next task:** run the final verification set on Node 26.13.0; resolve or formally accept the transitive audit findings without unsafe overrides; triage the ignored/generated-content scanner findings; start Compose services on free ports; and build the pinned MinIO source with Go 1.27.5. Then rerun all checks and reassess the M0 exit criteria. Keep M1 paused until these gates are closed.
+**Historical next task (superseded):** later local verification used Node 26.15.1 and the owner approved the listed security and hosted-CI exceptions. See the current remaining mandatory M0 task above.
 
 **Basis:** SRS v1.0, HLD v1.0, LLD v1.0, Engineering Standards v1.0  
 **Scope:** Ordered implementation milestones only. This is not approval to implement until the Project reviews this analysis.

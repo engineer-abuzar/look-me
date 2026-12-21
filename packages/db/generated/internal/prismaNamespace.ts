@@ -4387,6 +4387,7 @@ export type AuthIdentityScalarFieldEnum = (typeof AuthIdentityScalarFieldEnum)[k
 
 export const RefreshTokenScalarFieldEnum = {
   id: 'id',
+  sessionId: 'sessionId',
   userId: 'userId',
   tokenHash: 'tokenHash',
   deviceInfo: 'deviceInfo',
@@ -5067,8 +5068,13 @@ export const IdempotencyKeyScalarFieldEnum = {
   scope: 'scope',
   key: 'key',
   requestHash: 'requestHash',
+  status: 'status',
+  reservationToken: 'reservationToken',
+  reservationExpiresAt: 'reservationExpiresAt',
   responseStatus: 'responseStatus',
   responseBody: 'responseBody',
+  responseHasBody: 'responseHasBody',
+  expiresAt: 'expiresAt',
   createdAt: 'createdAt'
 } as const
 
@@ -5749,6 +5755,20 @@ export type EnumPushPlatformFieldRefInput<$PrismaModel> = FieldRefInputType<$Pri
  * Reference to a field of type 'PushPlatform[]'
  */
 export type ListEnumPushPlatformFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PushPlatform[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IdempotencyStatus'
+ */
+export type EnumIdempotencyStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdempotencyStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'IdempotencyStatus[]'
+ */
+export type ListEnumIdempotencyStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IdempotencyStatus[]'>
     
 
 

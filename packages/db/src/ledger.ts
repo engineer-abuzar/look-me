@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Prisma, PrismaClient } from '../generated/client.js';
 import { assertBalanced, type LedgerEntryInput } from '@creator/domain';
 
@@ -33,38 +34,36 @@ export class LedgerService {
       Array<{ id: string }>
     >`SELECT id FROM "LedgerAccount" WHERE id = ANY(${accountIds}) ORDER BY id FOR UPDATE`;
 
-    let transaction;
-    try {
-      transaction = await tx.ledgerTransaction.create({
-        data: {
-          type: input.type,
-          idempotencyKey: input.idempotencyKey,
-          refType: input.refType,
-          refId: input.refId,
-          ...(input.memo === undefined ? {} : { memo: input.memo }),
-        },
+    const inserted = await tx.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO "LedgerTransaction" ("id", "type", "idempotencyKey", "refType", "refId", "memo")
+      VALUES (
+        ${randomUUID()},
+        ${input.type},
+        ${input.idempotencyKey},
+        ${input.refType},
+        ${input.refId},
+        ${input.memo ?? null}
+      )
+      ON CONFLICT ("idempotencyKey") DO NOTHING
+      RETURNING id
+    `;
+    const transactionId = inserted[0]?.id;
+    if (!transactionId) {
+      const replayed = await tx.ledgerTransaction.findUniqueOrThrow({
+        where: { idempotencyKey: input.idempotencyKey },
       });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const replayed = await tx.ledgerTransaction.findUnique({
-          where: { idempotencyKey: input.idempotencyKey },
-        });
-        if (replayed) {
-          return { txId: replayed.id, replayed: true };
-        }
-      }
-      throw error;
+      return { txId: replayed.id, replayed: true };
     }
 
     await tx.ledgerEntry.createMany({
       data: input.entries.map((entry) => ({
-        txId: transaction.id,
+        txId: transactionId,
         accountId: entry.accountId,
         amount: entry.amount,
       })),
     });
 
-    return { txId: transaction.id, replayed: false };
+    return { txId: transactionId, replayed: false };
   }
 
   async reconciliation(): Promise<{ balanced: boolean; accountMismatchCount: number }> {
