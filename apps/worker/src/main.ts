@@ -12,25 +12,23 @@ let stopped = false;
 
 async function loop(): Promise<void> {
   while (!stopped) {
-    await runtime.relayOutboxBatch();
-    await runtime.recoverStuckJobs();
-    await runtime.claimDueJobs();
+    await runtime.runOnce();
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 }
 
-process.once('SIGTERM', () => {
+function stop(): void {
   stopped = true;
-  redis.disconnect();
-  void prisma.$disconnect();
-});
-process.once('SIGINT', () => {
-  stopped = true;
-  redis.disconnect();
-  void prisma.$disconnect();
-});
+}
+process.once('SIGTERM', stop);
+process.once('SIGINT', stop);
 
-loop().catch((error: unknown) => {
-  logger.error({ event: 'worker.loop.failed', error }, 'worker loop failed');
-  process.exitCode = 1;
-});
+loop()
+  .catch((error: unknown) => {
+    logger.error({ event: 'worker.loop.failed', error }, 'worker loop failed');
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    redis.disconnect();
+    await prisma.$disconnect();
+  });

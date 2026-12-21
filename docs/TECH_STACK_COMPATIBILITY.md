@@ -4,6 +4,13 @@
 **Repository:** existing Creator Membership Platform workspace  
 **Rule:** a target is not considered installed until the lockfile resolves it and checks complete.
 
+## M0 runtime follow-up (2026-12-21)
+
+- Worker source changed without dependency updates. On Node.js `26.15.1` / pnpm `12.30.1`, root typecheck, lint, format, unit, integration, and build commands passed; unit count is 20 and integration count is 14. The final logging-only removal of an aggregate identifier from worker logs happened after those gates and needs a quick rerun.
+- Worker/API integration used disposable PostgreSQL 16 and Redis `8.12.2` containers on alternate ports; the DB ledger integration suite separately passed with a disposable PostgreSQL `19.0` Testcontainer. No project database or volume was accessed and no backup was taken.
+- `pnpm db:deploy` was retried against disposable PostgreSQL 19 and 16 and exited 1 both times with only an empty `Schema engine error:` diagnostic. The checked-in initial and new worker migrations were applied directly with `psql` only to the throwaway PostgreSQL 16 container so integration tests could run. Migration CLI deployment and drift are **BLOCKED**, not passed, in this follow-up.
+- Node.js 26.15.1 remains locally exercised but outside Prisma 7.10.1's published Node support list noted above. Hosted CI, cloud deployment and vendor integration were not run.
+
 ## Final M0 verification addendum (2026-12-18)
 
 This addendum supersedes conflicting runtime and verification claims in the earlier table below. The dependency versions in the lockfile remain those shown in that table; the local Node.js runtime has since advanced to `26.15.1`.

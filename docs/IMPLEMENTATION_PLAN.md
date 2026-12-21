@@ -1,5 +1,20 @@
 # Implementation Plan
 
+## M0 closure follow-up (2026-12-21)
+
+The worker runtime now has injected handler dispatch, lease-based claims, persisted retry/dead-letter outcomes, and restart/concurrency integration coverage. Root local typecheck, lint, formatting, unit, integration, and build gates passed in this follow-up. M0 remains **OPEN**: production business handlers are unregistered, LLD 8.5 HTTP idempotency is absent, test utilities and ledger property coverage are incomplete, OTel metrics are absent, and Prisma migration deployment is blocked by a schema-engine failure with no diagnostic. No M1 work or push was performed.
+
+Next execution order:
+
+1. Implement and integration-test LLD 8.5 HTTP idempotency, including 24-hour expiry, replay, conflict, concurrent reservation, failure retry, and key validation.
+2. Add shared TestContext/builders/FakeClock and randomized/concurrent PostgreSQL ledger tests.
+3. Add vendor-neutral OTel metrics service/export path with bounded labels and API/worker integration tests.
+4. Resolve Prisma schema-engine migration verification and rerun migration/drift checks on disposable PostgreSQL.
+5. Map/classify ignored pnpm-store Gitleaks matches and recheck current dependency advisories without incompatible overrides.
+6. Run the full CI-equivalent gate after remaining fixes; hosted CI remains unverified until an authorized push/run.
+
+Production event handler implementation remains gated on domain services and provider decisions in `OPEN_DECISIONS.md`; unsupported job/outbox types currently dead-letter visibly.
+
 ## M0 closure follow-up (2026-12-18)
 
 The latest local verification is recorded in `IMPLEMENTATION_STATUS.md`. M0 is **PARTIALLY COMPLETE** and M1 remains paused. Node.js 26.15.1 and pnpm 12.30.1 are installed; frozen install, typecheck, lint, formatting, the defined unit and integration test suites, build, Expo compatibility check, Prisma validation/migration/drift, OpenAPI parity, MinIO source build and authenticated S3 health checks passed locally. The worker shutdown path was fixed so the physical restart integration test passes.

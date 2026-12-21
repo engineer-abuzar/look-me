@@ -4985,7 +4985,12 @@ export const OutboxEventScalarFieldEnum = {
   payload: 'payload',
   createdAt: 'createdAt',
   publishedAt: 'publishedAt',
-  attempts: 'attempts'
+  attempts: 'attempts',
+  lockedBy: 'lockedBy',
+  lockedAt: 'lockedAt',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  deadAt: 'deadAt'
 } as const
 
 export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
