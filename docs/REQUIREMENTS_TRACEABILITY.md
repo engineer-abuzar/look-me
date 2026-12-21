@@ -9,22 +9,23 @@
 - `DEFERRED`: explicitly post-launch or P2.
 - `GATED`: cannot be enabled until the documented legal/region/provider gate passes.
 - `BLOCKED`: a source open decision prevents a complete implementation.
+- `PARTIAL`: repository evidence proves a subset; the remaining scope is stated in the row or implementation status.
 
-No row below is marked implemented or complete.
+No row below is marked fully implemented or complete.
 
 ## 1. Functional requirements
 
 | ID         | Wave / priority | Requirement evidence                                                                                 | HLD / LLD mapping                 | Database / jobs / APIs                                   | Open decision | Status          |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------- | ------------- | --------------- |
-| FR-ACC-01  | W1/P0           | SRS 6.1: one user account; optional creator capability; separate admin identity                      | HLD 2, 6.1-6.2, 9; LLD 3.1, 8.1   | User, CreatorProfile, AdminUser                          | OD-15, OD-30  | NOT_IMPLEMENTED |
-| FR-ACC-02  | W1/P0           | SRS 6.1: authenticate and server-authorize current capability/entitlement                            | HLD 2, 9; LLD 8.1-8.5             | Guards, policies, `/me`, creator/admin guards            | OD-04, OD-15  | BLOCKED         |
+| FR-ACC-01  | W1/P0           | SRS 6.1: one user account; optional creator capability; separate admin identity                      | HLD 2, 6.1-6.2, 9; LLD 3.1, 8.1   | User, CreatorProfile, AdminUser                          | OD-15, OD-30  | PARTIAL         |
+| FR-ACC-02  | W1/P0           | SRS 6.1: authenticate and server-authorize current capability/entitlement                            | HLD 2, 9; LLD 8.1-8.5             | `GET /v1/me`; owner-scoped creator application/status    | OD-04, OD-15  | PARTIAL         |
 | FR-ACC-03  | W1/P0           | SRS 6.1: anonymous browse and sign-in prompt for protected actions                                   | HLD 2, 7.1; LLD 12.1-12.4         | Anon auth levels                                         | OD-01         | NOT_IMPLEMENTED |
 | FR-ACC-04  | W1/P0           | SRS 6.1: registration requires 18+ confirmation                                                      | HLD 9; LLD 3.1, 8.1, 12.1         | User.adultConfirmedAt; POST /auth/register               | OD-01         | PARTIAL_SPEC    |
-| FR-ACC-05  | W1/P0           | SRS 6.1: creator onboarding, identity and payout KYC before paid offers/payout                       | HLD 9; LLD 3.1, 7.4, 12.1         | VerificationRecord, payoutKycStatus                      | OD-04         | BLOCKED         |
-| FR-ACC-06  | W1/P0           | SRS 6.1: profile About/Grid/Wishlist; Wishlist display-only                                          | HLD 6.1; LLD 3.1                  | CreatorProfile, WishlistItem                             | None          | NOT_IMPLEMENTED |
+| FR-ACC-05  | W1/P0           | SRS 6.1: pending application; verification/KYC still required for paid features                      | HLD 9; LLD 3.1, 7.4, 12.1         | `POST/GET /v1/me/creator`; verification absent           | OD-04         | PARTIAL         |
+| FR-ACC-06  | W1/P0           | SRS 6.1: onboarding collects profile data; Grid/Wishlist management absent                           | HLD 6.1; LLD 3.1                  | CreatorProfile; Grid/Wishlist behavior absent            | None          | PARTIAL         |
 | FR-ACC-07  | W1/P0           | SRS 6.1: follow/unfollow                                                                             | HLD 6.7; LLD 3.1, 12.2            | Follow; follow endpoints                                 | None          | NOT_IMPLEMENTED |
 | FR-ACC-08  | W1/P0           | SRS 6.1: no creator self-follow/purchase/booking; visitor activity private                           | HLD 9; LLD 8.5, constraints.sql   | DB self-dealing CHECKs                                   | None          | NOT_IMPLEMENTED |
-| FR-ACC-09  | W1/P0           | SRS 6.1: independent user and creator status                                                         | HLD 9; LLD 3.1                    | User.status, CreatorProfile.status                       | OD-15         | NOT_IMPLEMENTED |
+| FR-ACC-09  | W1/P0           | SRS 6.1: initial User and CreatorProfile statuses are independent                                    | HLD 9; LLD 3.1                    | User.status unchanged on creator application             | OD-15         | PARTIAL         |
 | FR-ACC-10  | W1/P0           | SRS 6.1: separate admin authentication and TOTP MFA                                                  | HLD 6.1, 9-10; LLD 8.1            | AdminUser, AdminSession                                  | OD-15         | NOT_IMPLEMENTED |
 | FR-VIS-01  | W1/P0           | SRS 6.2: creator profile, membership offer, previews and services                                    | HLD 7.1; LLD 12.2-12.3            | Creator/profile/public-post endpoints                    | OD-10         | NOT_IMPLEMENTED |
 | FR-VIS-02  | W1/P0           | SRS 6.2: search and browse                                                                           | HLD 6.7, 12; LLD 11.1, 12.2       | PostgreSQL full-text and creator search                  | None          | NOT_IMPLEMENTED |
@@ -190,7 +191,7 @@ No row below is marked implemented or complete.
 
 | Route group                                                              | Source        | Auth / behavior                                            | Status                  |
 | ------------------------------------------------------------------------ | ------------- | ---------------------------------------------------------- | ----------------------- |
-| `/v1/auth/*`, `/v1/me*`                                                  | LLD 12.1      | Register/login/refresh/logout and verification             | BLOCKED                 |
+| `/v1/auth/*`, `/v1/me*`                                                  | LLD 12.1      | Auth/session; owner-scoped creator application/status      | PARTIAL                 |
 | `/v1/creators*`, `/v1/activity`, `/v1/referrals*`                        | LLD 12.2      | Anon browse/User discovery/social                          | GATED WHERE P1          |
 | `/v1/posts*`, `/v1/media*`, `/v1/creator/posts*`                         | LLD 12.3      | Access policy and protected media                          | NOT_IMPLEMENTED         |
 | `/v1/checkout*`, `/v1/memberships*`, `/v1/credits*`, `/v1/me/wallet*`    | LLD 12.4      | Idempotent money/membership operations                     | BLOCKED                 |
@@ -205,7 +206,7 @@ No row below is marked implemented or complete.
 
 | Area            | Tables / artifacts                                                                                                                                                | Critical rules                                                                                  | Status      |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
-| Identity/social | User, AuthIdentity, RefreshToken, VerificationRecord, CreatorProfile, WishlistItem, AdminUser, AdminSession, Follow, Block, RecommendationFeedback, UserFeedState | User/creator/admin separation; one creator per user; self-deal and block constraints            | DESIGN_ONLY |
+| Identity/social | User, AuthIdentity, RefreshToken, VerificationRecord, CreatorProfile, WishlistItem, AdminUser, AdminSession, Follow, Block, RecommendationFeedback, UserFeedState | Auth and pending creator application only; remaining behavior incomplete                        | PARTIAL     |
 | Membership      | MembershipPlan, Subscription, Entitlement, credit packs, Payment, Dispute                                                                                         | One active plan, one live subscription per pair, entitlement as content-access source           | DESIGN_ONLY |
 | Content/media   | MediaAsset, Post, PostMedia                                                                                                                                       | 10-item, media size/duration, processing states                                                 | DESIGN_ONLY |
 | Ledger          | LedgerAccount, LedgerTransaction, LedgerEntry, EarningLot, CreatorDebt, Payout                                                                                    | Zero-sum, append-only, nonnegative protected balances, BigInt sums                              | DESIGN_ONLY |

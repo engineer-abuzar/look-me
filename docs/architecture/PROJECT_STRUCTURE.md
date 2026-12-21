@@ -52,9 +52,16 @@ modules/
     auth.service.ts
     auth.repository.ts
     auth.int.spec.ts
+  creator/
+    index.ts
+    creator.module.ts
+    creator.controller.ts
+    creator.service.ts
+    creator.repository.ts
+    creator.int.spec.ts
 ```
 
-`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, auth, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Auth request and response schemas stay in `packages/api-types` because they are public client contracts.
+`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, auth, creator onboarding, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Auth and creator request/response schemas stay in `packages/api-types` because they are public client contracts. The creator module exposes authenticated pending-application create/status routes; it does not implement provider verification or approval.
 
 ### Worker (`apps/worker/src`)
 
@@ -91,9 +98,16 @@ features/auth/
   auth-shell.spec.tsx
   api/auth-client.ts
   api/auth-client.spec.ts
+features/creator-onboarding/
+  creator-onboarding-screen.tsx
+  creator-onboarding-view.tsx
+  creator-onboarding.css
+  creator-onboarding.spec.tsx
+  api/creator-api.ts
+  api/creator-api.spec.ts
 ```
 
-The app entry mounts the router. Current routes are composed by the auth feature shell; API transport and tab-scoped session storage live in its API client. Add future product routes under their feature and keep route composition in `app/router.tsx`.
+The app entry mounts the router. `app/router.tsx` composes the auth shell and `/creator/onboarding` route; the onboarding feature calls the authenticated `/v1/me/creator` API through its feature client. API transport and tab-scoped session storage live in the auth API client. Keep route composition in `app/router.tsx`.
 
 ### Mobile (`apps/mobile`)
 

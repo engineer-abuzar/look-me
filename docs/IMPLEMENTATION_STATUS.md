@@ -30,9 +30,38 @@
 
 - Mobile has no Vitest test files; add feature tests with the next mobile behavior change and retain Expo export/device verification.
 - The worker currently has no production business handler registry. Unsupported job types remain visible and safely terminal; add handlers only with their approved feature requirements.
-- No additional feature modules exist yet. Apply the documented module entry-point and dependency rules when future modules are added.
+- At the stabilization checkpoint no additional feature modules existed. The creator module was added in the subsequent onboarding slice; apply the documented module entry-point and dependency rules to future modules.
 
-**Next M1 feature after this stabilization:** authenticated creator onboarding, following the project structure in `docs/architecture/PROJECT_STRUCTURE.md` and its existing identity/verification gates.
+**Next M1 feature after this stabilization:** authenticated creator onboarding. The pending-application slice is recorded below; identity verification and activation remain gated by the open decisions.
+
+## M1 authenticated creator onboarding
+
+### Outcome
+
+**PASS locally for the pending-application slice; M1 creator verification is not complete.** The slice covers the application and status boundary for SRS FR-ACC-05, the creator profile data portion of FR-ACC-06, and independent initial User/CreatorProfile status handling from FR-ACC-09. It follows LLD §§3.1, 8.1, 8.4 and 12.1. It does not implement identity verification, payout KYC, profile Grid/Wishlist management, creator activation, admin authentication/MFA, or payment/payout processing.
+
+### Delivered
+
+- Authenticated `POST /v1/me/creator` creates one owner-linked `CreatorProfile`; authenticated `GET /v1/me/creator` returns the actual application state. Ownership comes from the authenticated session.
+- The approved application fields are required `handle`, `bio`, `about`, and a nonempty `categories` list. A duplicate owner profile or handle returns 409. Both routes use the 10-requests-per-minute-per-user limit.
+- The server sets `CreatorProfile.status` to `PENDING_VERIFICATION` and `payoutKycStatus` to `NOT_STARTED`. It does not change `User.status`, accept protected status/ownership/provider fields from clients, or fabricate verification records.
+- `packages/domain` contains a reusable paid-feature eligibility policy requiring an active User and creator, verified identity, and verified payout KYC. The policy is unit-tested. There are no paid-offer publishing or payout handlers in this implementation to consume it yet.
+- The web onboarding route at `/creator/onboarding` uses the real API and shared contracts and displays the application state. Mobile onboarding, profile Grid/Wishlist management, and creator edit operations were not added.
+
+### Persistence and verification
+
+- **Database:** no schema change or migration was needed; existing CreatorProfile ownership and handle uniqueness are used.
+- **Unit tests:** workspace suite passed, 52 tests.
+- **API integration:** auth and creator suites passed, 15 tests against the configured project PostgreSQL and Redis. Test-created users were uniquely scoped and cleaned up.
+- **Other checks:** API, domain, API-types and web typechecks passed; lint, architecture check and formatting passed. API/domain and web builds passed in their respective implementation phases. The focused security review found no vulnerabilities.
+- **OpenAPI gate:** `pnpm openapi:gate` remains unverified because its recursive `pnpm exec` failed in `apps/api` with `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`; no generated temporary file remained.
+- No Testcontainers, reset, `TRUNCATE`, migration, or `test:constraints` run occurred for this feature.
+
+### Remaining boundaries
+
+- OD-01, OD-04 and OD-15 remain open. No verification vendor, legal region, or admin permission matrix was inferred.
+- Pending applications are recorded accurately, but provider-backed verification, approval/activation, and live paid-feature enforcement remain future work behind the applicable approvals.
+- The existing `test:constraints` ledger artifact remains preserved and untouched.
 
 ## M1 first vertical slice — registration and authentication (2026-12-22)
 
@@ -260,7 +289,7 @@ The source documents are design baselines, not implementation evidence.
 | Milestone                     | Scope                                                                                           | Status                                   | Blocking conditions                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
 | M0 Foundation                 | Monorepo, CI, PostgreSQL, Redis, MinIO, outbox, scheduler, idempotency, adapters, observability | **COMPLETED — OWNER-APPROVED DEFERRALS** | See owner-approved exceptions and remaining risks above; hosted CI deferred before merge. |
-| M1 Identity and creators      | Registration, 18+, sessions, creator/verification, admin MFA                                    | **NOT IMPLEMENTED**                      | OD-01/OD-04/OD-06/OD-15 for final scope                                                   |
+| M1 Identity and creators      | Registration, 18+, sessions, creator/verification, admin MFA                                    | **PARTIAL — AUTH + CREATOR APPLICATION** | Verification/activation and admin auth/MFA remain; OD-01/OD-04/OD-06/OD-15 apply          |
 | M2 Content and media          | Upload, media pipeline, previews, posts, signed delivery                                        | **NOT IMPLEMENTED**                      | OD-14/OD-17/OD-21                                                                         |
 | M3 Money                      | Ledger, packs, checkout, webhooks, subscriptions, chargebacks, payouts                          | **NOT IMPLEMENTED**                      | OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                                       |
 | M4 Wave 1 services and safety | Messaging, custom requests, discovery basics, follow/report/block/admin/audit                   | **NOT IMPLEMENTED**                      | M0-M3 plus OD-10/OD-15/OD-16                                                              |

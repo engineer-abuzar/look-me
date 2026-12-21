@@ -10,7 +10,27 @@
 
 **Exact changed areas:** `Agents.md`, `eslint.config.js`, root `package.json`, API module/infrastructure/common paths and Vitest config/package script, worker runtime/handler/telemetry paths and Vitest config/package script, web app/auth feature paths, mobile route/auth feature paths and lint script, `scripts/check-architecture.mjs`, `docs/architecture/PROJECT_STRUCTURE.md`, and this plan/status. Existing user changes in `apps/mobile/tsconfig.json` and untracked `apps/mobile/.expo/` were preserved; only Prettier formatting was applied to the tsconfig without restoring the removed include entry.
 
-**Next task:** begin the first M1 creator onboarding slice only after review of this structure and the relevant SRS/LLD gates. Keep creator profile state `PENDING_VERIFICATION` until the approved verification flow allows activation.
+**Next M1 slice:** authenticated creator onboarding is recorded below. Keep creator profile state `PENDING_VERIFICATION` until approved verification requirements allow activation.
+
+## M1 authenticated creator onboarding
+
+**Status:** pending application and web flow implemented and locally verified; verification and full M1 creator capability remain incomplete. Covers the application/status boundary in SRS FR-ACC-05, the collected profile-data portion of FR-ACC-06, and initial status independence from FR-ACC-09; LLD §§3.1, 8.1, 8.4 and 12.1.
+
+| Acceptance criterion                                                                                           | Result                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Authenticated user can submit an application with required `handle`, `bio`, `about`, and nonempty `categories` | Implemented; API integration verified                                                                        |
+| Ownership is session-derived; duplicate owner profile or handle is rejected with 409                           | Implemented; API integration verified                                                                        |
+| User can retrieve actual application status                                                                    | Implemented by `GET /v1/me/creator`; API integration verified                                                |
+| Initial creator status and payout-KYC state are server-controlled; User status remains independent             | Implemented as `PENDING_VERIFICATION` and `NOT_STARTED`; API integration verified                            |
+| Paid-feature eligibility policy requires active user/profile plus verified identity and payout KYC             | Implemented in `packages/domain` and unit-tested; no paid publishing or payout handler currently consumes it |
+| Web onboarding experience uses the real API and shared contracts                                               | Implemented at `/creator/onboarding`; web tests and mocked browser interaction passed                        |
+| Persistence changes                                                                                            | None; existing CreatorProfile uniqueness is used                                                             |
+
+**Verification:** workspace unit suite 52 passed; auth and creator API integration suites 15 passed against configured PostgreSQL/Redis; API, domain, API-types and web typechecks passed; lint, architecture and formatting passed. API/domain and web builds passed in their respective implementation phases. Focused security review found no vulnerabilities.
+
+**Known gate:** `pnpm openapi:gate` still fails to start its recursive `pnpm exec` in `apps/api` (`ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`); no generated temporary file remained. No migration, Testcontainers, reset, `TRUNCATE`, or `test:constraints` run occurred.
+
+**Boundaries:** OD-01, OD-04 and OD-15 remain open. No identity/age/KYC provider, approval workflow, admin permission matrix, mobile onboarding, profile Grid/Wishlist management, or payment/payout processing was added. The web flow records a pending application only; verification and activation remain gated.
 
 ## M1 first vertical slice — registration and authentication
 
@@ -33,7 +53,7 @@
 
 **Known boundaries:** no external identity/age provider, age verification, email verification, creator onboarding, or admin auth/MFA was added. OD-04 remains open for provider selection; the 18+ form is a declaration only. Hosted CI/cloud checks were not run.
 
-**Next vertical slice:** authenticated creator onboarding creating a `PENDING_VERIFICATION` profile, with paid publishing and payout unavailable until the existing identity/KYC gate is satisfied.
+**Next M1 work:** verification and activation may proceed only after the relevant legal/provider decisions; separate admin authentication/MFA requires the approved OD-15 permission matrix.
 
 ## M0 closure follow-up (2026-12-21)
 

@@ -1,7 +1,7 @@
 # Module Dependencies
 
 **Source baseline:** HLD Sections 6-12; LLD Sections 2-16; Engineering Standards Sections 2-9  
-**Status:** Analysis only. Dependency ordering reflects the documented M0-M7 build sequence and does not claim modules are implemented.
+**Status:** Dependency model. Ordering reflects the documented M0-M7 build sequence and is not a feature-completion claim; current code structure and verification evidence are recorded in `architecture/PROJECT_STRUCTURE.md` and `IMPLEMENTATION_STATUS.md`.
 
 ## Architecture layers
 
@@ -20,7 +20,8 @@ API controllers -> services -> repositories -> Prisma/PostgreSQL
 
 | Module                     | Owns / writes                                                                                                | Depends on                                                                   | Must not write directly                                       | Source                    |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------- |
-| Identity and access        | User, AuthIdentity, RefreshToken, VerificationRecord, CreatorProfile, WishlistItem, AdminUser, AdminSession  | FlagService, verification adapter                                            | Other module tables                                           | LLD 3.1, 8, 12.1; HLD 6.2 |
+| Identity and access        | User, AuthIdentity, RefreshToken; provider verification and admin workflows remain future                    | Session authentication; approved verification adapter when selected          | Other module tables                                           | LLD 3.1, 8, 12.1; HLD 6.2 |
+| Creator onboarding         | CreatorProfile application/status                                                                            | Authenticated user identity; shared API contracts                            | User/auth state or verification/payment tables                | SRS FR-ACC-05; LLD 3.1    |
 | Membership and entitlement | MembershipPlan, Subscription, Entitlement                                                                    | Ledger for membership postings, payment adapter for checkout/events          | LedgerEntry directly                                          | LLD 3.2, 5.1, 7           |
 | Content and media          | Post, PostMedia, MediaAsset                                                                                  | Entitlement access policy, private object storage, safety/variant processing | Ledger or subscription tables                                 | LLD 3.3, 8.2, 9           |
 | Ledger and payments        | LedgerAccount, LedgerTransaction, LedgerEntry, Payment, Dispute, EarningLot, CreatorDebt, Payout, CreditPack | Clock, payment/payout/dispute adapters, domain posting rules                 | Account state changes outside a transaction                   | LLD 3.4, 4, 7             |
@@ -51,16 +52,16 @@ API controllers -> services -> repositories -> Prisma/PostgreSQL
 
 ## Dependency order
 
-| Sequence |                     Milestone | Prerequisites                                                               | Enables                                                          |
-| -------- | ----------------------------: | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 1        |                 M0 Foundation | Open decisions not required for tooling, but OD-05/OD-06 should be approved | Every migration, domain test, worker and integration test        |
-| 2        |      M1 Identity and creators | M0; OD-01 for age/legal scope; OD-04 for verification provider              | Creator onboarding, route authorization and admin auth           |
-| 3        |          M2 Content and media | M1; OD-14 for video variants; OD-17 for scan requirement                    | Public/member post access and media delivery                     |
-| 3        |                      M3 Money | M0/M1; OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                  | Membership, credit, payout and chargeback flows                  |
-| 4        | M4 Wave 1 services and safety | M1/M2/M3; OD-10/OD-15/OD-16                                                 | Messaging, custom requests, follow/discovery/report/admin        |
-| 5        |                     M5 Wave 2 | M3/M4; OD-04/OD-13                                                          | Consultations, live events and metering                          |
-| 6        |                   M6 Other P1 | M4 and M3; OD-11/OD-29                                                      | Nearby, For You, feed, greetings, referrals, mobile Creator mode |
-| 7        |                M7 Wave 3 gate | OD-01/OD-04/OD-18/OD-19/OD-20; M1/M4                                        | Offline meetings only when regional gate is signed off           |
+| Sequence |                     Milestone | Prerequisites                                                                      | Enables                                                                                |
+| -------- | ----------------------------: | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1        |                 M0 Foundation | Open decisions not required for tooling, but OD-05/OD-06 should be approved        | Every migration, domain test, worker and integration test                              |
+| 2        |      M1 Identity and creators | M0; OD-01/OD-04 for verification-dependent capability; OD-15 for admin permissions | Pending creator application implemented; full verification and admin auth remain gated |
+| 3        |          M2 Content and media | M1; OD-14 for video variants; OD-17 for scan requirement                           | Public/member post access and media delivery                                           |
+| 3        |                      M3 Money | M0/M1; OD-02/OD-03/OD-07/OD-08/OD-09/OD-10                                         | Membership, credit, payout and chargeback flows                                        |
+| 4        | M4 Wave 1 services and safety | M1/M2/M3; OD-10/OD-15/OD-16                                                        | Messaging, custom requests, follow/discovery/report/admin                              |
+| 5        |                     M5 Wave 2 | M3/M4; OD-04/OD-13                                                                 | Consultations, live events and metering                                                |
+| 6        |                   M6 Other P1 | M4 and M3; OD-11/OD-29                                                             | Nearby, For You, feed, greetings, referrals, mobile Creator mode                       |
+| 7        |                M7 Wave 3 gate | OD-01/OD-04/OD-18/OD-19/OD-20; M1/M4                                               | Offline meetings only when regional gate is signed off                                 |
 
 ## Infrastructure dependencies
 
