@@ -8,14 +8,18 @@ Prerequisites: Node.js 26.13.0 LTS, pnpm 12.30.1, and Docker with Compose.
 ```sh
 corepack enable
 corepack prepare pnpm@12.30.1 --activate
-cp .env.example .env
 pnpm install
 docker compose up -d postgres redis minio
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+set -a
+. ./.env
+set +a
 pnpm dev
 ```
+
+The API and worker scripts do not load `.env` automatically. Export its values in the terminal before starting them, as shown above. Keep `.env` at the repository root and do not commit it.
 
 PostgreSQL: `localhost:5432`  
 Redis: `localhost:6379`  

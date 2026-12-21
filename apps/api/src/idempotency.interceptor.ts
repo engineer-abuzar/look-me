@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { from, lastValueFrom, type Observable } from 'rxjs';
-import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  Logger,
+  NestInterceptor,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DomainError } from '@creator/domain';
 import { IdempotencyService, type IdempotencyOwner } from '@creator/db';
@@ -84,8 +91,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private static readonly HEARTBEAT_MS = 60_000;
 
   constructor(
-    private readonly reflector: Reflector,
-    private readonly idempotency: IdempotencyService,
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(IdempotencyService) private readonly idempotency: IdempotencyService,
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

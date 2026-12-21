@@ -20,6 +20,7 @@ async function bootstrap(): Promise<void> {
   };
   expressApp.set('trust proxy', config.TRUST_PROXY_HOPS);
   await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000);
+  console.log(`🚀 API server listening on port ${process.env.PORT ?? 3000}`);
 }
 
 bootstrap().catch((error: unknown) => {

@@ -49,7 +49,7 @@ type AuthRequest = {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly repository: AuthRepository,
+    @Inject(AuthRepository) private readonly repository: AuthRepository,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -282,7 +282,7 @@ export class AuthService {
 
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
-  constructor(private readonly auth: AuthService) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthRequest>();
@@ -296,7 +296,7 @@ export class AccessTokenGuard implements CanActivate {
 
 @Controller()
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   @Post('auth/register')
   @ApiOperation({ summary: 'Register a local user account with 18+ confirmation' })
