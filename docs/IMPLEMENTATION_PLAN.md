@@ -1,5 +1,30 @@
 # Implementation Plan
 
+## M0 closure follow-up (2026-12-18)
+
+The latest local verification is recorded in `IMPLEMENTATION_STATUS.md`. M0 is **PARTIALLY COMPLETE** and M1 remains paused. Node.js 26.15.1 and pnpm 12.30.1 are installed; frozen install, typecheck, lint, formatting, the defined unit and integration test suites, build, Expo compatibility check, Prisma validation/migration/drift, OpenAPI parity, MinIO source build and authenticated S3 health checks passed locally. The worker shutdown path was fixed so the physical restart integration test passes.
+
+Historical modernization results below remain as historical evidence. They must not be used as current verification where they conflict with the closure record.
+
+### Ordered M0 closure work
+
+1. Implement outbox handler dispatch and scheduled-job handler execution with retry and idempotency semantics. Add an integration test that proves actual in-flight work survives a worker restart against disposable PostgreSQL.
+2. Implement the missing LLD 8.5 HTTP idempotency middleware, 24-hour response replay semantics and HTTP replay integration tests using disposable PostgreSQL.
+3. Add the shared adapter contract suite, reusable TestContext/builders/fake clock, ledger property and concurrent-hold tests, and vendor-neutral OpenTelemetry metrics baseline; verify runtime behavior.
+4. Complete attribution and triage of the 96 broad-scan Gitleaks matches, all located under ignored `.pnpm-store/v11/files`; publish no matched values.
+5. Keep both moderate Expo-transitive `minimatch` advisories visible until a compatible patched Expo dependency is available; do not force a major override.
+6. Identify the port 6379 listener without stopping it, or validate Compose Redis via a temporary host-port override after the listener is understood.
+7. Resolve the Node 26 / Prisma 7.10.1 support mismatch using supported, lockfile-verified versions.
+8. After code review and authorization to publish, run all CI gates on the exact reviewed commit. The latest remote run on `6ea251b91c418f235c47608016128ca7ec57c03c` failed at formatting and did not execute later gates; it is not evidence for the current uncommitted tree.
+
+**Immediate next task:** complete item 1 (outbox and scheduled-job handler dispatch with real restart recovery), then continue this ordered list. Do not begin M1 until every mandatory M0 gate has PASS evidence and hosted CI is green.
+
+## Stack modernization follow-up gate (2026-12-18)
+
+The M0 code and technology modernization are implemented in the existing repository. Typecheck, lint, format, unit/integration suites, build, Prisma validation/deploy/drift, Expo compatibility and platform exports passed on local Node 22.23.5 with pnpm 12.30.1. M0 remains **open** because the configured Node 26.13.0 runtime has not been locally verified, the production audit has two moderate Expo-transitive `minimatch` findings, the broad Gitleaks scan was interrupted after 6m17s with 96 untriaged ignored/generated-content findings (tracked/unignored files and Git history passed), the combined Compose service startup hit host port 6379 conflict, and the Go 1.27.5 MinIO source build and hosted CI remain unverified.
+
+**Immediate next task:** run the final verification set on Node 26.13.0; resolve or formally accept the transitive audit findings without unsafe overrides; triage the ignored/generated-content scanner findings; start Compose services on free ports; and build the pinned MinIO source with Go 1.27.5. Then rerun all checks and reassess the M0 exit criteria. Keep M1 paused until these gates are closed.
+
 **Basis:** SRS v1.0, HLD v1.0, LLD v1.0, Engineering Standards v1.0  
 **Scope:** Ordered implementation milestones only. This is not approval to implement until the Project reviews this analysis.
 

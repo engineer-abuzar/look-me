@@ -41,7 +41,7 @@ The stack follows HLD Section 4 and your existing Node, Prisma and PostgreSQL ex
 
 ### Local setup
 
-1. `docker compose up -d` starts PostgreSQL 16 and Redis 7 (and a local S3-compatible store such as MinIO).
+1. `docker compose up -d` starts PostgreSQL 19 and Redis 8 (and a local S3-compatible store such as MinIO). Preserve PostgreSQL 16 data in its original volume and use a verified logical dump/restore for any major-version move.
 2. `pnpm install`, then `pnpm db:migrate` (applies `schema.prisma` migrations including `constraints.sql`) and `pnpm db:seed` (credit packs, flags, one admin, sample creators).
 3. `pnpm dev` runs API and worker; `pnpm test` runs unit and integration suites.
 4. All third-party providers run as **fakes** locally (`ADAPTER_MODE=fake`); real provider keys never go in a developer `.env`.

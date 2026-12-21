@@ -32,7 +32,7 @@ export class IdempotencyService {
           });
           if (replayed) {
             if (replayed.requestHash !== requestHash) {
-              throw new Error('IDEMPOTENCY_CONFLICT');
+              throw new Error('IDEMPOTENCY_CONFLICT', { cause: error });
             }
             if (replayed.responseStatus !== null && replayed.responseBody !== null) {
               return {

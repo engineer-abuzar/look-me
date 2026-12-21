@@ -13,20 +13,22 @@
   },
   "dependencies": {
     "@creator/api-types": "workspace:*",
-    "@expo/metro-runtime": "~55.0.12",
-    "expo": "~55.0.32",
-    "expo-linking": "~55.0.17",
-    "expo-router": "^55.0.18",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "react-native": "0.83.10",
-    "react-native-safe-area-context": "~5.6.0",
-    "react-native-screens": "~4.23.0"
+    "@expo/metro-runtime": "~58.0.19",
+    "expo": "~58.1.4",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "~0.21.4",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
-    "@types/react": "~19.2.18",
-    "@types/react-dom": "~19.2.7",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "@react-native/metro-config": "0.88.2",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

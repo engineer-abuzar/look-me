@@ -18,7 +18,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src prisma",
     "test": "vitest run",
-    "test:unit": "vitest run --passWithNoTests --exclude '**/*.int.spec.ts'",
+    "test:unit": "vitest run --passWithNoTests --exclude '**/*.int.spec.*'",
     "test:int": "vitest run src/ledger.int.spec.ts",
     "db:generate": "prisma generate --config ../../prisma.config.ts --schema ../../prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --config ../../prisma.config.ts --schema ../../prisma/schema.prisma",
@@ -33,12 +33,12 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^22.18.12",
+    "@types/node": "^26.0.0",
     "@types/pg": "^8.15.6",
-    "@testcontainers/postgresql": "^11.10.0",
+    "@testcontainers/postgresql": "^12.2.3",
     "prisma": "7.10.1",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

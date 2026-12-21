@@ -62,14 +62,15 @@ packages/
 
 Technology requirements:
 
-- Node.js LTS
-- pnpm workspaces
-- TypeScript strict mode
+- Node.js 26.13.0 LTS or later
+- pnpm 12.30.1 or later with the repository lockfile
+- TypeScript 6.x strict mode (keep TypeScript 7 out until all framework/tooling peer ranges support it)
 - NestJS with Express
-- PostgreSQL
+- PostgreSQL 19.x (major upgrades use a separate volume and a verified dump/restore)
+- Redis 8.x
 - Prisma ORM
 - Redis
-- React Native with Expo
+- React Native 0.88.x with Expo SDK 58; follow Expo's bundled native-module versions
 - React with TypeScript for web dashboards
 - Zod validation
 - Vitest or Jest

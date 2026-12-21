@@ -10,7 +10,7 @@ let prisma: PrismaClient;
 
 describe('LedgerService with PostgreSQL', () => {
   beforeAll(async () => {
-    container = await new PostgreSqlContainer('postgres:16-alpine')
+    container = await new PostgreSqlContainer('postgres:19.0-alpine')
       .withDatabase('creator_test')
       .withUsername('creator')
       .withPassword('creator')

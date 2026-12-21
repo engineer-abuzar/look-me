@@ -21,11 +21,12 @@ async function loop(): Promise<void> {
 
 process.once('SIGTERM', () => {
   stopped = true;
-  void redis.quit();
+  redis.disconnect();
   void prisma.$disconnect();
 });
 process.once('SIGINT', () => {
   stopped = true;
+  redis.disconnect();
   void prisma.$disconnect();
 });
 
