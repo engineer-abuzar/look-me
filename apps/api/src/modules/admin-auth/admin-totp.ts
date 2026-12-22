@@ -8,6 +8,11 @@ import {
 
 const TOTP_PERIOD_SECONDS = 30;
 const TOTP_DIGITS = 6;
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+export function generateTotpSecret(): string {
+  return encodeBase32(randomBytes(20));
+}
 
 export function encryptTotpSecret(secret: string): string {
   const key = totpEncryptionKey();
@@ -77,6 +82,25 @@ function totpCodeForStep(key: Buffer, step: number): string {
 
 function normalizeBase32(secret: string): string {
   return secret.replace(/=+$/, '').toUpperCase();
+}
+
+function encodeBase32(value: Buffer): string {
+  let accumulator = 0;
+  let bitsAvailable = 0;
+  let encoded = '';
+  for (const byte of value) {
+    accumulator = (accumulator << 8) | byte;
+    bitsAvailable += 8;
+    while (bitsAvailable >= 5) {
+      bitsAvailable -= 5;
+      encoded += BASE32_ALPHABET[(accumulator >> bitsAvailable) & 0x1f];
+      accumulator &= (1 << bitsAvailable) - 1;
+    }
+  }
+  if (bitsAvailable > 0) {
+    encoded += BASE32_ALPHABET[(accumulator << (5 - bitsAvailable)) & 0x1f];
+  }
+  return encoded;
 }
 
 function decodeBase32(value: string): Buffer {

@@ -1,5 +1,13 @@
 # Implementation Plan
 
+## M2 public text post
+
+**Status: PASS locally for the smallest public text-only slice.** Requirements: SRS FR-MEM-04 (public text portion) and LLD §§3.3, 8.2, 12.3.
+
+`POST /v1/creator/posts` requires an authenticated active creator and publishes a trimmed, non-empty text post with `PUBLIC` access. `GET /v1/posts/{postId}` exposes only published public text posts. The Post and OutboxEvent writes use one PostgreSQL transaction. No migration or provider decision was needed.
+
+Verified with 37/37 API integration tests, 8/8 API unit tests, API/API-types typechecks, API lint/build and formatting. Member-only access, entitlements, media upload/processing, and signed delivery remain deferred until their existing dependencies and decisions are resolved.
+
 ## Project structure and architecture stabilization (2026-12-22)
 
 **Status: PASS locally for the structural refactor.** The current M1 auth behavior is preserved. No product features, API contracts, schema, migrations, or dependencies changed. See `docs/architecture/PROJECT_STRUCTURE.md` for the actual final structure and rules.

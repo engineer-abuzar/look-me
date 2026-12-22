@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { decryptTotpSecret, encryptTotpSecret, totpCodeAt, verifyTotpCode } from './admin-totp.js';
+import {
+  decryptTotpSecret,
+  encryptTotpSecret,
+  generateTotpSecret,
+  totpCodeAt,
+  verifyTotpCode,
+} from './admin-totp.js';
 
 describe('administrator TOTP', () => {
   afterEach(() => {
@@ -12,6 +18,13 @@ describe('administrator TOTP', () => {
     expect(totpCodeAt(secret, now)).toBe('287082');
     expect(verifyTotpCode(secret, '287082', now)).toBe(true);
     expect(verifyTotpCode(secret, '287083', now)).toBe(false);
+  });
+
+  it('generates a valid 160-bit base32 secret accepted by the TOTP verifier', () => {
+    const secret = generateTotpSecret();
+    const now = new Date();
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    expect(verifyTotpCode(secret, totpCodeAt(secret, now), now)).toBe(true);
   });
 
   it('encrypts and decrypts the secret with authenticated encryption', () => {

@@ -1,5 +1,4 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import argon2 from 'argon2';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@creator/db';
@@ -8,7 +7,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { DomainErrorFilter } from '../../common/errors/domain-error.filter.js';
-import { encryptTotpSecret, totpCodeAt } from './admin-totp.js';
+import { decryptTotpSecret, totpCodeAt } from './admin-totp.js';
+import { provisionAdminAccount } from './admin-provisioning.js';
 
 const marker = `m1-admin-auth-${randomUUID()}`;
 const adminEmail = `${marker}@example.test`;
@@ -16,13 +16,14 @@ const unknownEmail = `${marker}-unknown@example.test`;
 const userEmail = `${marker}-user@example.test`;
 const adminPassword = 'Correct-Admin-Password-9!';
 const userPassword = 'Correct-User-Password-9!';
-const totpSecret = 'JBSWY3DPEHPK3PXP';
 
 describe('M1 administrator authentication HTTP flow', () => {
   let app: INestApplication;
   let prisma: PrismaClient;
   let redis: Redis;
   let adminId: string;
+  let totpSecret: string;
+  let authenticatorUri: string;
   let requestIp = 0;
 
   const client = () => {
@@ -50,17 +51,14 @@ describe('M1 administrator authentication HTTP flow', () => {
     await app.init();
     prisma = app.get(PrismaClient);
     redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
-    const passwordHash = await argon2.hash(adminPassword, { type: argon2.argon2id });
-    const admin = await prisma.adminUser.create({
-      data: {
-        email: adminEmail,
-        passwordHash,
-        role: 'SUPPORT',
-        totpSecretEncrypted: encryptTotpSecret(totpSecret),
-      },
-      select: { id: true },
+    const admin = await provisionAdminAccount(prisma, {
+      email: adminEmail,
+      password: adminPassword,
+      role: 'SUPPORT',
     });
     adminId = admin.id;
+    totpSecret = admin.totpSecret;
+    authenticatorUri = admin.authenticatorUri;
   });
 
   beforeEach(async () => {
@@ -111,6 +109,22 @@ describe('M1 administrator authentication HTTP flow', () => {
       .get('/v1/admin/auth/session')
       .set('Cookie', cookieValue(setCookie))
       .expect(200, { admin: { id: adminId, email: adminEmail } });
+  });
+
+  it('provisions an Argon2id password and encrypted generated TOTP secret', async () => {
+    const stored = await prisma.adminUser.findUniqueOrThrow({
+      where: { id: adminId },
+      select: { passwordHash: true, totpSecretEncrypted: true },
+    });
+    expect(stored.passwordHash).toMatch(/^\$argon2id\$/);
+    expect(stored.passwordHash).not.toBe(adminPassword);
+    expect(stored.totpSecretEncrypted).not.toContain(totpSecret);
+    if (stored.totpSecretEncrypted === null) throw new Error('TOTP secret was not persisted');
+    expect(decryptTotpSecret(stored.totpSecretEncrypted)).toBe(totpSecret);
+    expect(totpSecret).toMatch(/^[A-Z2-7]{32}$/);
+    const setupUri = new URL(authenticatorUri);
+    expect(setupUri.protocol).toBe('otpauth:');
+    expect(setupUri.searchParams.get('secret')).toBe(totpSecret);
   });
 
   it('rejects unknown administrators, incorrect passwords, and invalid MFA codes', async () => {

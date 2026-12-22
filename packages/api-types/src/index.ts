@@ -94,4 +94,19 @@ export const CreatorApplicationResponse = z.object({
   payoutKycStatus: z.enum(['NOT_STARTED', 'PENDING', 'VERIFIED', 'REJECTED']),
   createdAt: z.iso.datetime(),
 });
+
+export const CreateTextPostRequest = z.object({ body: z.string().trim().min(1) }).strict();
+export type CreateTextPostRequest = z.infer<typeof CreateTextPostRequest>;
+
+export const TextPostResponse = z.object({
+  id: z.string(),
+  creatorId: z.string(),
+  type: z.literal('TEXT'),
+  body: z.string(),
+  access: z.literal('PUBLIC'),
+  status: z.enum(['PUBLISHED']),
+  publishedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+export type TextPostResponse = z.infer<typeof TextPostResponse>;
 export type CreatorApplicationResponse = z.infer<typeof CreatorApplicationResponse>;

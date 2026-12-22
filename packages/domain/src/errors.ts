@@ -15,7 +15,9 @@ export type StableErrorCode =
   | 'ACCOUNT_RESTRICTED'
   | 'CREATOR_PROFILE_EXISTS'
   | 'CREATOR_HANDLE_TAKEN'
-  | 'CREATOR_PROFILE_NOT_FOUND';
+  | 'CREATOR_PROFILE_NOT_FOUND'
+  | 'CREATOR_PROFILE_NOT_ACTIVE'
+  | 'POST_NOT_FOUND';
 
 export class DomainError extends Error {
   constructor(

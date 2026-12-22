@@ -11,6 +11,7 @@
     "test": "vitest run --config vitest.config.ts",
     "test:unit": "vitest run --config vitest.config.ts --passWithNoTests --exclude '**/*.int.spec.*'",
     "test:int": "vitest run --config vitest.config.ts int.spec",
+    "admin:provision": "tsx src/modules/admin-auth/provision-admin.ts",
     "openapi:generate": "tsx src/generate-openapi.ts"
   },
   "dependencies": {

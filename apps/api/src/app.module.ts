@@ -10,6 +10,7 @@ import { HttpMetricsInterceptor } from './common/telemetry/http-metrics.intercep
 import { AuthModule } from './modules/auth/index.js';
 import { AdminAuthModule } from './modules/admin-auth/index.js';
 import { CreatorModule } from './modules/creator/index.js';
+import { ContentModule } from './modules/content/index.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { CreatorModule } from './modules/creator/index.js';
     AuthModule,
     AdminAuthModule,
     CreatorModule,
+    ContentModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',

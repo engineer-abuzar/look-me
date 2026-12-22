@@ -62,6 +62,8 @@ modules/
     admin-totp.ts
     admin-auth.int.spec.ts
     admin-totp.spec.ts
+    admin-provisioning.ts
+    provision-admin.ts
   creator/
     index.ts
     creator.module.ts
@@ -69,9 +71,16 @@ modules/
     creator.service.ts
     creator.repository.ts
     creator.int.spec.ts
+  content/
+    index.ts
+    content.module.ts
+    content.controller.ts
+    content.service.ts
+    content.repository.ts
+    content.int.spec.ts
 ```
 
-`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, user auth, administrator auth, creator onboarding, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Authentication request/response schemas stay in `packages/api-types` because they are public client contracts. Administrator authentication uses the separate `AdminUser` and `AdminSession` records; its guard trusts only the signed HTTP-only cookie and loads current administrator status from PostgreSQL.
+`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, user auth, administrator auth, creator onboarding, content, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Authentication request/response schemas stay in `packages/api-types` because they are public client contracts. Administrator authentication uses the separate `AdminUser` and `AdminSession` records; its guard trusts only the signed HTTP-only cookie and loads current administrator status from PostgreSQL. Content currently implements the public text-post slice; member-only, media and signed-delivery behavior remain separate gated work.
 
 ### Worker (`apps/worker/src`)
 

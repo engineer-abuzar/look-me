@@ -1,5 +1,15 @@
 # Implementation Status
 
+## M2 public text post (2026-12-22)
+
+**Outcome:** One small M2 slice is implemented for SRS FR-MEM-04: an authenticated active creator can publish a non-empty text post as `PUBLIC`, and anonymous visitors can retrieve it. Publishing creates the post and `post.published` transactional outbox record together. Covers LLD §§3.3, 8.2 and 12.3 for this public text-only boundary.
+
+- **Files:** `apps/api/src/modules/content/`, `AppModule`, shared API types and domain stable error codes.
+- **API:** `POST /v1/creator/posts` creates and publishes a public text post; `GET /v1/posts/{postId}` retrieves it anonymously.
+- **Migration/database:** no schema or migration change; existing `Post` and `OutboxEvent` models are used. Test-created users, profiles and posts were cleaned by exact ID/email.
+- **Verification:** API 37/37 integration tests passed against configured PostgreSQL/Redis; API unit 8/8 passed; API and API-types typechecks passed; API lint/build passed; changed source formatting passed.
+- **Remaining M2 scope:** member-only posts, entitlement-gated delivery, photo/video upload and processing, media variants, signed URLs and blurred previews remain blocked or deferred by OD-14/OD-17 and FR-MEM-03/M3 entitlements. No provider behavior or membership business logic was inferred.
+
 ## M1 admin authentication with TOTP (2026-12-22)
 
 **Outcome:** Admin password + TOTP login now issues a signed, HTTP-only `Secure` cookie backed by the existing `AdminSession`; protected identity checks reload active status from PostgreSQL, and logout revokes the session. A basic Next.js login/MFA and protected admin route are connected to the API. Covers the authentication portion of SRS FR-ACC-10 and LLD §§3.1, 8.1; FR-ADM-01 dashboard functionality and OD-15 permissions are not implemented.
@@ -8,8 +18,10 @@
 - **Migration impact:** none; existing `AdminUser` and `AdminSession` models are used.
 - **Verification:** admin API integration 5/5; TOTP, config and cookie-redaction unit tests 6/6; API contract tests 7/7; web auth client tests 3/3. API/web/API-types typechecks, repository lint/architecture checks and API/web/API-types production builds passed. No unrelated database suite or mobile tests were run.
 - **Database:** no reset, truncate, Testcontainers, or ledger artifact mutation.
-- **Remaining setup/limitations:** configure `ADMIN_SESSION_SECRET` (at least 32 bytes) and `ADMIN_TOTP_ENCRYPTION_KEY` (32-byte hex) for admin authentication; non-local startup validates both. Admins must be provisioned with an Argon2id password hash and encrypted TOTP secret; no bootstrap or enrollment flow was added. Deployment-level separate ingress/IP allowlist or VPN remains unconfigured. OD-15 remains open; no role permissions or admin dashboard functionality were added.
-- **OpenAPI:** `docs/openapi.json` includes the new routes and cookie scheme. The repository generator failed to complete, so generated-document verification remains unverified.
+- **Provisioning:** an operator-only interactive CLI now provisions an admin with a prompted password, Argon2id hash, generated TOTP seed encrypted at rest, and one-time authenticator setup output. `Readme.md` documents the distinct `ADMIN_SESSION_SECRET` and `ADMIN_TOTP_ENCRYPTION_KEY` setup. It requires an existing schema role label but does not implement role permissions.
+- **Verification:** initial M1 checks passed as recorded above. Follow-up focused admin provisioning/auth integration tests passed 6/6, including Argon2id/encrypted-seed persistence and authenticator URI checks; TOTP tests passed 3/3. API typecheck, repository lint/architecture checks, API production build, formatting, and the provisioner's non-interactive rejection check passed. OpenAPI gate retry failed because its `pnpm --filter @creator/api exec` child reported `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`; no generated temp file or OpenAPI baseline change resulted.
+- **Migration impact/database:** none; the existing `AdminUser` and `AdminSession` models are used. Focused integration tests used the configured non-production database; no reset, truncate, Testcontainers, additional database, or ledger artifact mutation was performed.
+- **Remaining limitations:** deployment-level separate admin ingress and approved network controls remain unconfigured. OD-15 remains open, so role-based permissions and admin dashboard functionality are not implemented. OpenAPI generated-document parity remains unverified until the existing gate can run successfully.
 
 ## Project structure and architecture stabilization (2026-12-22)
 
