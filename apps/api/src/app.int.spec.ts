@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req, RequestMethod } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@creator/db';
@@ -113,7 +113,9 @@ describe('HTTP idempotency and API foundations', () => {
       controllers: [IdempotencyProbeController],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('v1');
+    app.setGlobalPrefix('v1', {
+      exclude: [{ path: '', method: RequestMethod.GET }],
+    });
     app.useGlobalFilters(new DomainErrorFilter());
     app.use(
       (request: { headers: { authorization?: string } }, _response: unknown, next: () => void) => {
@@ -159,6 +161,10 @@ describe('HTTP idempotency and API foundations', () => {
   });
 
   it('returns health and connects to the database and Redis foundations', async () => {
+    const root = await requestClient().get('/');
+    expect(root.status, JSON.stringify(root.body)).toBe(200);
+    expect(root.body).toEqual({ status: 'ok', service: 'api' });
+
     const health = await requestClient().get('/v1/health');
     expect(health.status, JSON.stringify(health.body)).toBe(200);
     expect(health.body).toEqual({ status: 'ok', service: 'api' });

@@ -10,7 +10,7 @@ import type { RateLimitRule } from './rate-limit.decorator.js';
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   constructor(
-    private readonly reflector: Reflector,
+    @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
@@ -13,16 +14,19 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.useGlobalFilters(new DomainErrorFilter());
-  app.setGlobalPrefix('v1');
+  app.setGlobalPrefix('v1', {
+    exclude: [{ path: '', method: RequestMethod.GET }],
+  });
   app.enableCors({
-    origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
+    // origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
+    origin: '*',
     credentials: true,
   });
   const expressApp = app.getHttpAdapter().getInstance() as unknown as {
     set(name: string, value: number): void;
   };
   expressApp.set('trust proxy', config.TRUST_PROXY_HOPS);
-  await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000);
+  await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000, '0.0.0.0');
   console.log(`🚀 API server listening on port ${process.env.PORT ?? 3000}`);
 }
 

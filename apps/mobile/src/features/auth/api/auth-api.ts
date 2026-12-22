@@ -5,7 +5,7 @@ import type {
 } from '@creator/api-types';
 
 const expoEnv = process.env as unknown as Record<string, string | undefined>;
-const apiBase = expoEnv.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/v1';
+const apiBase = expoEnv.EXPO_PUBLIC_API_URL ?? 'http://192.168.29.183:3000/v1';
 
 export class ApiError extends Error {
   constructor(

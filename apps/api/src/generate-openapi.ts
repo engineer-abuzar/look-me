@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { writeFile } from 'node:fs/promises';
@@ -9,7 +10,9 @@ process.env.REDIS_URL ??= 'redis://localhost:6379';
 async function generate(): Promise<void> {
   const { AppModule } = await import('./app.module.js');
   const app = await NestFactory.create(AppModule, { logger: false });
-  app.setGlobalPrefix('v1');
+  app.setGlobalPrefix('v1', {
+    exclude: [{ path: '', method: RequestMethod.GET }],
+  });
   const config = new DocumentBuilder()
     .setTitle('Creator Membership Platform API')
     .setDescription(
