@@ -4,9 +4,8 @@ import {
   CreatorApiError,
   getCreatorApplication,
   submitCreatorApplication,
-} from './api/creator-api.js';
-import { CreatorOnboardingView } from './creator-onboarding-view.js';
-import './creator-onboarding.css';
+} from './api/creator-api';
+import { CreatorOnboardingView } from './creator-onboarding-view';
 
 type SessionState = 'checking' | 'anonymous' | 'authenticated';
 type ApplicationState = 'loading' | 'empty' | 'loaded' | 'error';

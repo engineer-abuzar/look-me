@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { login, register } from './auth-client.js';
+import { login, register } from './auth-client';
 
 const response = {
   accessToken: 'signed-access-token',

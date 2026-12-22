@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from 'next/link';
 import type { CreatorApplicationResponse } from '@creator/api-types';
 
 type SessionState = 'checking' | 'anonymous' | 'authenticated';
@@ -32,19 +32,19 @@ export function CreatorOnboardingView({
   return (
     <main className="page-shell">
       <header className="topbar">
-        <Link to="/" className="brand">
+        <Link href="/" className="brand">
           Creator Membership
         </Link>
         <nav aria-label="Account">
           {sessionState === 'authenticated' ? (
             <>
-              <Link to="/account">Account</Link>
+              <Link href="/account">Account</Link>
               <button className="link-button" onClick={onSignOut} disabled={busy}>
                 Sign out
               </button>
             </>
           ) : sessionState === 'anonymous' ? (
-            <Link to="/login">Sign in</Link>
+            <Link href="/login">Sign in</Link>
           ) : (
             <span>Checking session…</span>
           )}
@@ -64,7 +64,7 @@ export function CreatorOnboardingView({
                 {error}
               </p>
             )}
-            <Link to="/login">Continue to sign in</Link>
+            <Link href="/login">Continue to sign in</Link>
           </>
         ) : (
           <>
@@ -84,7 +84,7 @@ export function CreatorOnboardingView({
                   </p>
                 )}
                 {sessionExpired ? (
-                  <Link to="/login">Sign in again</Link>
+                  <Link href="/login">Sign in again</Link>
                 ) : (
                   <button className="primary-button" type="button" onClick={onRetry}>
                     Try again
@@ -130,7 +130,7 @@ export function CreatorOnboardingView({
                     {error}
                   </p>
                 )}
-                {sessionExpired && <Link to="/login">Sign in again</Link>}
+                {sessionExpired && <Link href="/login">Sign in again</Link>}
                 <button
                   className="primary-button"
                   type="submit"

@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { CreatorOnboardingView } from './creator-onboarding-view.js';
-import type { CreatorOnboardingViewProps } from './creator-onboarding-view.js';
+import { CreatorOnboardingView } from './creator-onboarding-view';
+import type { CreatorOnboardingViewProps } from './creator-onboarding-view';
 
 const baseProps: CreatorOnboardingViewProps = {
   sessionState: 'authenticated' as const,
@@ -19,9 +19,7 @@ const baseProps: CreatorOnboardingViewProps = {
 
 function renderView(props: Partial<CreatorOnboardingViewProps> = {}): string {
   return renderToStaticMarkup(
-    <MemoryRouter>
-      <CreatorOnboardingView {...baseProps} {...props} />
-    </MemoryRouter>,
+    createElement(CreatorOnboardingView, { ...baseProps, ...props }),
   );
 }
 

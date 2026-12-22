@@ -14,7 +14,7 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
   app.useGlobalFilters(new DomainErrorFilter());
   app.setGlobalPrefix('v1');
-  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173' });
+  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000' });
   const expressApp = app.getHttpAdapter().getInstance() as unknown as {
     set(name: string, value: number): void;
   };

@@ -10,6 +10,7 @@
 | ------------------- | ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
 | `argon2`            | 0.45.3           | Argon2id local password hashing/verification in API | Password hash and login behavior passed in real HTTP integration tests |
 | `expo-secure-store` | 58.0.4           | Native refresh/access session storage               | SDK 58 bundled version; mobile TypeScript check passed                 |
+| `next`              | 16.5.3           | Stable Next.js App Router web framework              | React 19.3.1 peer range is compatible; Turbopack build verified        |
 
 The authentication implementation adds no JWT package; it uses Node.js crypto HMAC-SHA256 signing and verification. Access token claims are limited to user id, session id, issue time and expiry. The M0 dependency/security deferrals remain unchanged.
 

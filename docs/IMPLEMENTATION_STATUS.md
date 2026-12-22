@@ -78,7 +78,7 @@
 - `GET /v1/me`: verifies signature and expiry, checks current user status and active session in PostgreSQL on every request, and derives identity from the signed token. Client-supplied role/user headers do not grant access.
 - Redis rate limits are applied at 10 requests per minute by IP and normalized account for registration/login, and by IP/session owner for refresh.
 - Web routes provide registration and sign-in forms, loading/error states, age confirmation, session restoration and logout. Browser refresh tokens are held in tab-scoped session storage. Mobile provides the same journey and stores tokens with Expo SecureStore.
-- CORS is limited to the configured web origin (default `http://localhost:5173`). `AUTH_ACCESS_TOKEN_SECRET` is required and must be at least 32 bytes. `.env` remains untracked.
+- CORS is limited to the configured web origin (default `http://localhost:3000`). `AUTH_ACCESS_TOKEN_SECRET` is required and must be at least 32 bytes. `.env` remains untracked.
 
 ### Database and tests
 

@@ -1,5 +1,5 @@
-import { Link } from 'react-router';
-import type { BrowserSession } from './api/auth-client.js';
+import Link from 'next/link';
+import type { BrowserSession } from './api/auth-client';
 
 type SessionState = 'checking' | 'anonymous' | 'authenticated';
 
@@ -27,7 +27,7 @@ export function AuthShellView({
   return (
     <main className="page-shell">
       <header className="topbar">
-        <Link to="/" className="brand">
+        <Link href="/" className="brand">
           Creator Membership
         </Link>
         <nav aria-label="Account">
@@ -37,8 +37,8 @@ export function AuthShellView({
             </button>
           ) : state === 'anonymous' ? (
             <>
-              <Link to="/login">Sign in</Link>
-              <Link to="/register">Create account</Link>
+              <Link href="/login">Sign in</Link>
+              <Link href="/register">Create account</Link>
             </>
           ) : (
             <span>Checking session…</span>
@@ -55,7 +55,7 @@ export function AuthShellView({
               <p className="muted">Signed in as {session.user.email}</p>
               <p>Your account session is active.</p>
               <p>
-                <Link to="/creator/onboarding">Become a creator</Link>
+                <Link href="/creator/onboarding">Become a creator</Link>
               </p>
               {error && (
                 <p className="form-error" role="alert">
@@ -69,7 +69,7 @@ export function AuthShellView({
           ) : (
             <>
               <h1>Sign in required</h1>
-              <Link to="/login">Continue to sign in</Link>
+              <Link href="/login">Continue to sign in</Link>
             </>
           )
         ) : (
@@ -130,7 +130,7 @@ export function AuthShellView({
             </form>
             <p className="switch-link">
               {isRegister ? 'Already have an account?' : 'New here?'}{' '}
-              <Link to={isRegister ? '/login' : '/register'}>
+              <Link href={isRegister ? '/login' : '/register'}>
                 {isRegister ? 'Sign in' : 'Create an account'}
               </Link>
             </p>

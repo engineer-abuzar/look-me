@@ -87,9 +87,16 @@ telemetry/
 ### Web (`apps/web/src`)
 
 ```text
-main.tsx
-vite-env.d.ts
-app/router.tsx
+app/
+  layout.tsx
+  page.tsx
+  loading.tsx
+  error.tsx
+  not-found.tsx
+  login/page.tsx
+  register/page.tsx
+  account/page.tsx
+  creator/onboarding/page.tsx
 features/auth/
   auth-shell.tsx
   auth-shell-view.tsx
@@ -106,6 +113,8 @@ features/creator-onboarding/
   api/creator-api.ts
   api/creator-api.spec.ts
 ```
+
+The web app is built with Next.js 16 App Router. Route files compose thin feature components; browser session restoration remains in the auth feature and must not run during server rendering. The Next.js process does not access the database or NestJS internals.
 
 The app entry mounts the router. `app/router.tsx` composes the auth shell and `/creator/onboarding` route; the onboarding feature calls the authenticated `/v1/me/creator` API through its feature client. API transport and tab-scoped session storage live in the auth API client. Keep route composition in `app/router.tsx`.
 

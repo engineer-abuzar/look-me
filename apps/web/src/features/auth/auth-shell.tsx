@@ -1,19 +1,23 @@
-import { useLocation, useNavigate } from 'react-router';
-import { AuthShellView } from './auth-shell-view.js';
-import { useBrowserSession } from './hooks/use-browser-session.js';
-import { CreatorOnboardingScreen } from '../creator-onboarding/creator-onboarding-screen.js';
-import './auth-shell.css';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { AuthShellView } from './auth-shell-view';
+import { useBrowserSession } from './hooks/use-browser-session';
+import { CreatorOnboardingScreen } from '../creator-onboarding/creator-onboarding-screen';
 
 interface AuthShellProps {
   creatorOnboarding?: boolean;
+  mode?: 'auth' | 'register' | 'account';
 }
 
-export function AuthShell({ creatorOnboarding = false }: AuthShellProps): React.JSX.Element {
-  const location = useLocation();
-  const navigate = useNavigate();
+export function AuthShell({
+  creatorOnboarding = false,
+  mode = 'auth',
+}: AuthShellProps): React.JSX.Element {
+  const router = useRouter();
   const session = useBrowserSession();
-  const isRegister = location.pathname === '/register';
-  const isAccount = location.pathname === '/account';
+  const isRegister = mode === 'register';
+  const isAccount = mode === 'account';
 
   async function submit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -25,11 +29,11 @@ export function AuthShell({ creatorOnboarding = false }: AuthShellProps): React.
       displayName: isRegister ? formString(form, 'displayName') : '',
       password: formString(form, 'password'),
     });
-    if (authenticated) await navigate('/account');
+    if (authenticated) router.push('/account');
   }
 
   async function signOut(): Promise<void> {
-    if (await session.signOut()) await navigate('/login');
+    if (await session.signOut()) router.push('/login');
   }
 
   if (creatorOnboarding) {

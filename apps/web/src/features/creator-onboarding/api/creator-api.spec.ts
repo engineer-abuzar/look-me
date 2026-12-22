@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CreatorApiError, getCreatorApplication, submitCreatorApplication } from './creator-api.js';
+import { CreatorApiError, getCreatorApplication, submitCreatorApplication } from './creator-api';
 
 const application = {
   handle: 'maker',

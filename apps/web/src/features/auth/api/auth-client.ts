@@ -12,8 +12,7 @@ export class ApiError extends Error {
 }
 
 const storageKey = 'creator.session.v1';
-const viteEnv = (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env;
-const apiBase = viteEnv.VITE_API_BASE_URL ?? 'http://localhost:3000/v1';
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/v1';
 
 export function readSession(): BrowserSession | null {
   const raw = sessionStorage.getItem(storageKey);

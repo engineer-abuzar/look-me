@@ -8,8 +8,8 @@ import {
   refresh,
   register,
   writeSession,
-} from '../api/auth-client.js';
-import type { BrowserSession } from '../api/auth-client.js';
+} from '../api/auth-client';
+import type { BrowserSession } from '../api/auth-client';
 
 type SessionState = 'checking' | 'anonymous' | 'authenticated';
 
