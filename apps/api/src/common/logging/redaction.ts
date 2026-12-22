@@ -6,6 +6,8 @@ export const PINO_REDACTION_PATHS = [
   'cardNumber',
   'req.headers.authorization',
   'req.headers.cookie',
+  'res.headers.set-cookie',
+  '*.set-cookie',
   '*.password',
   '*.token',
   '*.refreshToken',

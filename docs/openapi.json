@@ -71,10 +71,13 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "maxLength": 254
                   },
                   "password": {
                     "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
                     "format": "password"
                   }
                 }
@@ -149,6 +152,155 @@
         },
         "summary": "Revoke the refresh-token session",
         "tags": ["Auth"]
+      }
+    },
+    "/v1/admin/auth/login": {
+      "post": {
+        "operationId": "AdminAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "totpCode"],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
+                  },
+                  "totpCode": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Administrator session cookie issued",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Signed Secure, HttpOnly administrator session; expires after eight hours",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["admin"],
+                  "properties": {
+                    "admin": {
+                      "type": "object",
+                      "required": ["id", "email"],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Administrator login input is invalid"
+          },
+          "401": {
+            "description": "Administrator credentials or TOTP code are invalid"
+          },
+          "429": {
+            "description": "Too many administrator sign-in attempts"
+          }
+        },
+        "summary": "Authenticate an administrator with password and TOTP",
+        "tags": ["AdminAuth"]
+      }
+    },
+    "/v1/admin/auth/session": {
+      "get": {
+        "operationId": "AdminAuthController_session",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current administrator identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["admin"],
+                  "properties": {
+                    "admin": {
+                      "type": "object",
+                      "required": ["id", "email"],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Administrator authentication is required"
+          }
+        },
+        "security": [
+          {
+            "creator_admin_session": []
+          }
+        ],
+        "summary": "Return the authenticated administrator identity",
+        "tags": ["AdminAuth"]
+      }
+    },
+    "/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "AdminAuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Administrator session cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["loggedOut"],
+                  "properties": {
+                    "loggedOut": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke the administrator session and clear its cookie",
+        "tags": ["AdminAuth"]
       }
     },
     "/v1/me": {
@@ -351,13 +503,20 @@
   },
   "info": {
     "title": "Creator Membership Platform API",
-    "description": "Creator Membership Platform API, including M1 authentication and creator onboarding endpoints",
+    "description": "Creator Membership Platform API, including user and administrator authentication and creator onboarding endpoints",
     "version": "0.1.0",
     "contact": {}
   },
   "tags": [],
   "servers": [],
   "components": {
-    "schemas": {}
+    "schemas": {},
+    "securitySchemes": {
+      "creator_admin_session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "creator_admin_session"
+      }
+    }
   }
 }

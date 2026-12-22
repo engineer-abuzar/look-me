@@ -8,12 +8,14 @@ import { PINO_REDACTION_PATHS } from './common/logging/redaction.js';
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor.js';
 import { HttpMetricsInterceptor } from './common/telemetry/http-metrics.interceptor.js';
 import { AuthModule } from './modules/auth/index.js';
+import { AdminAuthModule } from './modules/admin-auth/index.js';
 import { CreatorModule } from './modules/creator/index.js';
 
 @Module({
   imports: [
     InfrastructureModule,
     AuthModule,
+    AdminAuthModule,
     CreatorModule,
     LoggerModule.forRoot({
       pinoHttp: {

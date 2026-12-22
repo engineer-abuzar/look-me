@@ -145,9 +145,9 @@ Concrete work:
 
 - Anonymous browse, register 18+, login, refresh/logout, profile, creator onboarding and verification starts.
 - Independent User and CreatorProfile status handling.
-- Separate AdminUser/AdminSession, TOTP MFA and separate ingress guard.
+- Separate AdminUser/AdminSession authentication, TOTP MFA and a cookie-session guard; deployment ingress and initial administrator provisioning remain operational setup.
 - Public-object and private-object access boundaries.
-- Initial admin permission guard based on approved OD-15 matrix.
+- Admin permission-specific guards remain deferred until OD-15 is approved.
 
 **Open decisions:** OD-01, OD-04, OD-15.  
 **Exit:** Creator onboarding reaches the verification boundary and admin sign-in works.

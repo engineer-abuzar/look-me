@@ -1,5 +1,16 @@
 # Implementation Status
 
+## M1 admin authentication with TOTP (2026-12-22)
+
+**Outcome:** Admin password + TOTP login now issues a signed, HTTP-only `Secure` cookie backed by the existing `AdminSession`; protected identity checks reload active status from PostgreSQL, and logout revokes the session. A basic Next.js login/MFA and protected admin route are connected to the API. Covers the authentication portion of SRS FR-ACC-10 and LLD §§3.1, 8.1; FR-ADM-01 dashboard functionality and OD-15 permissions are not implemented.
+
+- **Files:** `apps/api/src/modules/admin-auth/`, API module wiring/CORS/config/log redaction/OpenAPI; shared API types; `apps/web/src/features/admin-auth/` and `apps/web/src/app/admin/`; `docs/architecture/PROJECT_STRUCTURE.md`, this status, implementation plan, traceability, and the OpenAPI contract.
+- **Migration impact:** none; existing `AdminUser` and `AdminSession` models are used.
+- **Verification:** admin API integration 5/5; TOTP, config and cookie-redaction unit tests 6/6; API contract tests 7/7; web auth client tests 3/3. API/web/API-types typechecks, repository lint/architecture checks and API/web/API-types production builds passed. No unrelated database suite or mobile tests were run.
+- **Database:** no reset, truncate, Testcontainers, or ledger artifact mutation.
+- **Remaining setup/limitations:** configure `ADMIN_SESSION_SECRET` (at least 32 bytes) and `ADMIN_TOTP_ENCRYPTION_KEY` (32-byte hex) for admin authentication; non-local startup validates both. Admins must be provisioned with an Argon2id password hash and encrypted TOTP secret; no bootstrap or enrollment flow was added. Deployment-level separate ingress/IP allowlist or VPN remains unconfigured. OD-15 remains open; no role permissions or admin dashboard functionality were added.
+- **OpenAPI:** `docs/openapi.json` includes the new routes and cookie scheme. The repository generator failed to complete, so generated-document verification remains unverified.
+
 ## Project structure and architecture stabilization (2026-12-22)
 
 ### Outcome

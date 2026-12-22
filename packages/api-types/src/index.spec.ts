@@ -4,6 +4,7 @@ import {
   CreatorApplicationResponse,
   HealthResponse,
   ProblemDetails,
+  AdminLoginRequest,
 } from './index.js';
 
 describe('shared API schemas', () => {
@@ -19,6 +20,17 @@ describe('shared API schemas', () => {
         code: 'NOT_FOUND',
       }).code,
     ).toBe('NOT_FOUND');
+  });
+
+  it('requires an exact six-digit MFA code and rejects extra admin login fields', () => {
+    const login = {
+      email: 'admin@example.test',
+      password: 'correct-password',
+      totpCode: '012345',
+    };
+    expect(AdminLoginRequest.parse(login)).toEqual(login);
+    expect(AdminLoginRequest.safeParse({ ...login, totpCode: '12345' }).success).toBe(false);
+    expect(AdminLoginRequest.safeParse({ ...login, role: 'SUPER_ADMIN' }).success).toBe(false);
   });
 
   it('requires the approved creator application fields and rejects protected extras', () => {

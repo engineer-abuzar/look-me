@@ -57,6 +57,24 @@ export const AuthResponse = z.object({
 });
 export type AuthResponse = z.infer<typeof AuthResponse>;
 
+export const AdminLoginRequest = z
+  .object({
+    email: Email,
+    password: z.string().min(1).max(128),
+    totpCode: z.string().regex(/^\d{6}$/),
+  })
+  .strict();
+export type AdminLoginRequest = z.infer<typeof AdminLoginRequest>;
+
+export const AdminIdentity = z.object({ id: z.string(), email: Email });
+export type AdminIdentity = z.infer<typeof AdminIdentity>;
+
+export const AdminAuthSessionResponse = z.object({ admin: AdminIdentity });
+export type AdminAuthSessionResponse = z.infer<typeof AdminAuthSessionResponse>;
+
+export const AdminAuthLogoutResponse = z.object({ loggedOut: z.literal(true) });
+export type AdminAuthLogoutResponse = z.infer<typeof AdminAuthLogoutResponse>;
+
 export const CreatorApplicationRequest = z
   .object({
     handle: z.string().trim().min(1),

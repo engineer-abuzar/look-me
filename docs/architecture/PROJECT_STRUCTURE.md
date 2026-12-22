@@ -52,6 +52,16 @@ modules/
     auth.service.ts
     auth.repository.ts
     auth.int.spec.ts
+  admin-auth/
+    index.ts
+    admin-auth.module.ts
+    admin-auth.controller.ts
+    admin-auth.guard.ts
+    admin-auth.service.ts
+    admin-auth.repository.ts
+    admin-totp.ts
+    admin-auth.int.spec.ts
+    admin-totp.spec.ts
   creator/
     index.ts
     creator.module.ts
@@ -61,7 +71,7 @@ modules/
     creator.int.spec.ts
 ```
 
-`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, auth, creator onboarding, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Auth and creator request/response schemas stay in `packages/api-types` because they are public client contracts. The creator module exposes authenticated pending-application create/status routes; it does not implement provider verification or approval.
+`main.ts` bootstraps Nest and process-level telemetry. `AppModule` composes health, infrastructure, user auth, administrator auth, creator onboarding, logging, and global interceptors. `InfrastructureModule` owns shared Prisma, Redis, Clock, and database idempotency providers. Each feature module owns its controller/service/repository and exports only the module entry point. Authentication request/response schemas stay in `packages/api-types` because they are public client contracts. Administrator authentication uses the separate `AdminUser` and `AdminSession` records; its guard trusts only the signed HTTP-only cookie and loads current administrator status from PostgreSQL.
 
 ### Worker (`apps/worker/src`)
 
@@ -97,6 +107,8 @@ app/
   register/page.tsx
   account/page.tsx
   creator/onboarding/page.tsx
+  admin/login/page.tsx
+  admin/page.tsx
 features/auth/
   auth-shell.tsx
   auth-shell-view.tsx
@@ -105,6 +117,12 @@ features/auth/
   auth-shell.spec.tsx
   api/auth-client.ts
   api/auth-client.spec.ts
+features/admin-auth/
+  admin-login-screen.tsx
+  admin-protected-screen.tsx
+  hooks/use-admin-session.ts
+  api/admin-auth-client.ts
+  api/admin-auth-client.spec.ts
 features/creator-onboarding/
   creator-onboarding-screen.tsx
   creator-onboarding-view.tsx
