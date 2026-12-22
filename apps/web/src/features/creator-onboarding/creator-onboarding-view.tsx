@@ -174,6 +174,11 @@ export function CreatorOnboardingView({
                     the server confirms the required identity verification and payout KYC.
                   </p>
                 )}
+                {application.status === 'ACTIVE' && (
+                  <p>
+                    <Link href="/creator/content-library">Open your content library</Link>
+                  </p>
+                )}
                 {error && (
                   <p className="form-error" role="alert">
                     {error}

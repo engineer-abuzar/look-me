@@ -12,6 +12,11 @@ export type PublicTextPostRecord = {
   createdAt: Date;
 };
 
+export type CreatorTextPostPage = {
+  posts: PublicTextPostRecord[];
+  nextCursor: string | null;
+};
+
 @Injectable()
 export class ContentRepository {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
@@ -76,5 +81,63 @@ export class ContentRepository {
         createdAt: true,
       },
     }) as Promise<PublicTextPostRecord | null>;
+  }
+
+  async findCreatorPublicTextPosts(
+    creatorId: string,
+    cursor?: string,
+  ): Promise<CreatorTextPostPage | null> {
+    const where = {
+      creatorId,
+      deletedAt: null,
+      status: 'PUBLISHED' as const,
+      access: 'PUBLIC' as const,
+      type: 'TEXT' as const,
+      body: { not: null },
+      publishedAt: { not: null },
+    };
+    if (
+      cursor &&
+      !(await this.prisma.post.findFirst({
+        where: { ...where, id: cursor },
+        select: { id: true },
+      }))
+    ) {
+      return null;
+    }
+    const pageSize = 50;
+    const posts = await this.prisma.post.findMany({
+      where,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      take: pageSize + 1,
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        creatorId: true,
+        type: true,
+        body: true,
+        access: true,
+        status: true,
+        publishedAt: true,
+        createdAt: true,
+      },
+    });
+    const hasNextPage = posts.length > pageSize;
+    const publicTextPosts: PublicTextPostRecord[] = [];
+    for (const post of posts.slice(0, pageSize)) {
+      if (post.body === null || post.publishedAt === null) continue;
+      publicTextPosts.push({
+        ...post,
+        type: 'TEXT',
+        body: post.body,
+        access: 'PUBLIC',
+        status: 'PUBLISHED',
+        publishedAt: post.publishedAt,
+      });
+    }
+    return {
+      posts: publicTextPosts,
+      nextCursor: hasNextPage ? (publicTextPosts.at(-1)?.id ?? null) : null,
+    };
   }
 }

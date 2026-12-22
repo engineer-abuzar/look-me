@@ -109,4 +109,13 @@ export const TextPostResponse = z.object({
   createdAt: z.iso.datetime(),
 });
 export type TextPostResponse = z.infer<typeof TextPostResponse>;
+export const CreatorTextPostsQuery = z
+  .object({ cursor: z.string().min(1).max(128).optional() })
+  .strict();
+export type CreatorTextPostsQuery = z.infer<typeof CreatorTextPostsQuery>;
+export const CreatorTextPostsResponse = z.object({
+  items: z.array(TextPostResponse),
+  nextCursor: z.string().nullable(),
+});
+export type CreatorTextPostsResponse = z.infer<typeof CreatorTextPostsResponse>;
 export type CreatorApplicationResponse = z.infer<typeof CreatorApplicationResponse>;

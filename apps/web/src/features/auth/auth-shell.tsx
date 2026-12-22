@@ -4,14 +4,17 @@ import { useRouter } from 'next/navigation';
 import { AuthShellView } from './auth-shell-view';
 import { useBrowserSession } from './hooks/use-browser-session';
 import { CreatorOnboardingScreen } from '../creator-onboarding/creator-onboarding-screen';
+import { ContentLibraryScreen } from '../content-library/content-library-screen';
 
 interface AuthShellProps {
   creatorOnboarding?: boolean;
+  creatorContentLibrary?: boolean;
   mode?: 'auth' | 'register' | 'account';
 }
 
 export function AuthShell({
   creatorOnboarding = false,
+  creatorContentLibrary = false,
   mode = 'auth',
 }: AuthShellProps): React.JSX.Element {
   const router = useRouter();
@@ -39,6 +42,18 @@ export function AuthShell({
   if (creatorOnboarding) {
     return (
       <CreatorOnboardingScreen
+        sessionState={session.state}
+        accessToken={session.session?.accessToken ?? null}
+        sessionError={session.error}
+        busy={session.busy}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
+
+  if (creatorContentLibrary) {
+    return (
+      <ContentLibraryScreen
         sessionState={session.state}
         accessToken={session.session?.accessToken ?? null}
         sessionError={session.error}

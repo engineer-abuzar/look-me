@@ -1,5 +1,18 @@
 # Implementation Status
 
+## M2 creator content library — public text posts (2026-12-22)
+
+**Outcome:** Implemented the first read-only creator content library slice. The authenticated active creator can view their existing published public text posts, including text preview, publication date, and public/published visibility. This is a slice of SRS FR-MEM-04 and FR-CRT-01, following LLD §§3.3, 8.2, 12.3, and 12.6; it does not complete either broader requirement.
+
+- **API discovery/change:** No creator-owned posts-list API existed. Added authenticated `GET /v1/creator/posts`; it scopes to the signed-in user’s active creator profile and returns only non-deleted `TEXT` posts that are `PUBLISHED` and `PUBLIC`, newest first, in 50-item cursor pages. Invalid cursors return 400; unauthenticated requests receive 401; missing or inactive creator profiles receive 403. Added the listing operation to the OpenAPI snapshot.
+- **Web:** Added `/creator/content-library`, connected to the existing browser session and real API. It displays the post text, publication date, and visibility, with loading, empty, error/retry, sign-in, and load-more states. An active creator can navigate to the library from creator onboarding.
+- **Files:** `apps/api/src/modules/content/`, `packages/api-types/src/index.ts`, `apps/web/src/features/content-library/`, `apps/web/src/features/auth/auth-shell.tsx`, `apps/web/src/features/creator-onboarding/creator-onboarding-view.tsx`, `apps/web/src/app/creator/content-library/page.tsx`, `apps/web/src/app/layout.tsx`, `docs/openapi.json`.
+- **Database:** No schema change or migration. The existing `Post` and `CreatorProfile` records are used; integration tests clean up only uniquely created records.
+- **Verification:** Content API integration tests passed 6/6, including owner isolation, visibility filtering, and cursor pagination; content-library UI/API tests passed 5/5; API-types tests passed 10/10. API and web typechecks/lint passed; API and web builds passed; architecture and changed-file formatting checks passed.
+- **Remaining verification issue:** `pnpm openapi:gate` fails because the generated document and checked-in baseline differ beyond this new operation. The baseline previously omitted existing content-post operations and differs on health/login operations; unrelated entries were not regenerated.
+- **Excluded:** Post creation/editing/deletion/scheduling, uploads and media processing, member-only content and entitlements, analytics, fabricated metrics, and unrelated dashboard sections.
+- **Open decisions:** None required for this public-text read-only slice. Gated content/media features remain outside scope.
+
 ## M2 public text post (2026-12-22)
 
 **Outcome:** One small M2 slice is implemented for SRS FR-MEM-04: an authenticated active creator can publish a non-empty text post as `PUBLIC`, and anonymous visitors can retrieve it. Publishing creates the post and `post.published` transactional outbox record together. Covers LLD §§3.3, 8.2 and 12.3 for this public text-only boundary.
