@@ -71,6 +71,8 @@ Mandatory structure rules:
 - Follow ESLint import restrictions; do not bypass them with broad barrels. Provider SDKs are imported only from `packages/adapters`.
 - Keep unit and integration tests next to the owning feature/runtime/handler. API and worker test configs must exclude generated `dist` files.
 - Before creating a module or folder, inspect the structure guide and neighboring modules. Update that guide when the final structure changes.
+- Integration tests may use only the one configured shared non-production PostgreSQL and Redis services. Run targeted API tests with `pnpm --filter @creator/api test:int` and targeted worker tests with `pnpm --filter @creator/worker test:int`. Do not run root `pnpm test:int`, create an additional or disposable database, start additional PostgreSQL containers, run Testcontainers, reset or truncate the database, or modify/delete the `test:constraints` ledger artifact. Cleanup only records uniquely created by the test.
+- The DB Testcontainers ledger constraints suite, including `test:constraints`, remains deferred until M3; do not run or mutate it under shared-database constraints.
 
 Technology requirements:
 

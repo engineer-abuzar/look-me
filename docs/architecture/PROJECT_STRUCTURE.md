@@ -126,7 +126,7 @@ Expo Router files are entry points only. `AuthScreen` composes the auth feature 
 
 ## Shared packages
 
-- `packages/domain`: pure domain errors, clock abstraction, ledger invariants and calculations. No framework, DB, filesystem, network, uncontrolled time, or randomness.
+- `packages/domain`: pure domain errors, clock abstraction, ledger invariants and calculations, plus the reusable paid-feature creator eligibility policy. No framework, DB, filesystem, network, uncontrolled time, or randomness.
 - `packages/db`: Prisma schema/client, migrations, database client, ledger/idempotency persistence, database fixtures and DB integration tests. Its package root is the supported database interface; generated Prisma implementation files are private.
 - `packages/api-types`: Zod request/response contracts shared by clients and API, with inferred TypeScript types.
 - `packages/adapters`: provider-neutral interfaces and fakes. Add vendor SDKs only here and expose stable interfaces to app code.
@@ -149,7 +149,18 @@ Keep cross-feature imports on explicit exported interfaces. Do not add broad roo
 
 Use kebab-case implementation filenames. Keep tests beside the behavior they exercise: `*.spec.ts(x)` for unit/UI tests and `*.int.spec.ts` for integration tests. API and worker Vitest configs include source tests and exclude generated `dist` output, preventing stale build copies from running twice. API/worker database integration tests require the configured project PostgreSQL and Redis; the Testcontainers ledger suite remains separate and is not run by the API/worker scripts. Mobile currently has no Vitest test files; verify native behavior through Expo export and manual/device checks.
 
-Run `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm test:unit`, `pnpm test:int`, and `pnpm build` from the repository root. Export `.env` variables before commands that need `DATABASE_URL` because the development scripts do not automatically source the root `.env`. Do not reset the project database as part of verification.
+Use focused test commands instead of the root `pnpm test:int` integration command:
+
+- API integration: `pnpm --filter @creator/api test:int`
+- Worker integration: `pnpm --filter @creator/worker test:int`
+- Unit tests: `pnpm test:unit`
+- Shared database ledger project test, if explicitly authorized: `pnpm --filter @creator/db test:project-int`
+
+Do not run `pnpm test:int` from the repository root; it includes the deferred Testcontainers-based DB ledger constraints suite, and it does not belong in the current shared-database verification workflow.
+
+When a configured project PostgreSQL and Redis are used, both may be shared non-production services only. Do not create an additional or disposable database, start additional PostgreSQL containers, run Testcontainers, reset or clean the database, use `TRUNCATE`, or delete or modify the documented `test:constraints` ledger artifact. Integration-test cleanup may remove only uniquely identified records created by that test.
+
+The five-test package DB `test:int` ledger constraints suite remains deferred until before M3. Export `.env` variables before commands that need `DATABASE_URL` because the development scripts do not automatically source the root `.env`. Do not reset the project database or run destructive cleanup as part of verification.
 
 ## Adding a feature
 

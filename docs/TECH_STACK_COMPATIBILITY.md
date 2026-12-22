@@ -1,10 +1,10 @@
 # Technology Stack Compatibility Matrix
 
-**Audit date:** 2026-12-18  
+**Latest audit/update date:** 2026-12-22
 **Repository:** existing Creator Membership Platform workspace  
 **Rule:** a target is not considered installed until the lockfile resolves it and checks complete.
 
-## M1 auth dependencies (2026-12-22)
+## Current lockfile-resolved dependencies and M1 auth (2026-12-22)
 
 | Dependency          | Resolved version | Use                                                 | Verification                                                           |
 | ------------------- | ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -13,7 +13,7 @@
 
 The authentication implementation adds no JWT package; it uses Node.js crypto HMAC-SHA256 signing and verification. Access token claims are limited to user id, session id, issue time and expiry. The M0 dependency/security deferrals remain unchanged.
 
-## M0 runtime, database, and metrics follow-up (2026-12-21)
+## Current M0 runtime, database, and metrics follow-up (2026-12-21)
 
 ### Owner-Approved M0 Deferrals and Exceptions
 
@@ -36,7 +36,7 @@ M0 is **COMPLETED — OWNER-APPROVED DEFERRALS**. By the owner’s latest direct
 - The project DB ledger concurrency test now passes in a rolled-back transaction; it fixed a unique-key race with `ON CONFLICT DO NOTHING`. The existing five-test DB constraints suite remains Testcontainers-based and was not run under the no-disposable-PostgreSQL instruction. One append-only ledger transaction with key `test:constraints` and no entries remains. The ledger runbook prohibits editing ledger rows, so it is retained and documented; no account balance is affected.
 - `pnpm security:secrets` and `pnpm security:licenses` passed. The two moderate Expo-transitive `minimatch` advisories are an accepted temporary risk before release; ignored pnpm-store findings are an accepted scanning-scope exclusion. Hosted CI is not verified and deferred before merge. Cloud deployment and vendor integration were not run.
 
-## Historical M0 verification addendum (2026-12-18; superseded by owner-approved policy above)
+## Historical M0 verification addendum (2026-12-18; superseded by the 2026-12-21 M0 closure and 2026-12-22 updates)
 
 This addendum supersedes conflicting runtime and verification claims in the earlier table below. The dependency versions in the lockfile remain those shown in that table; the local Node.js runtime has since advanced to `26.15.1`.
 
@@ -54,7 +54,7 @@ This addendum supersedes conflicting runtime and verification claims in the earl
 
 Detailed gate results and remaining M0 gaps are in `IMPLEMENTATION_STATUS.md`.
 
-## Actual installation and verification (2026-12-18)
+## Historical installation and verification snapshot (2026-12-18; superseded by current lockfile and later verification records)
 
 The table below supersedes the original planning matrix further down. It records package versions from the final `pnpm-lock.yaml` and actual service/test output. No prerelease versions were selected.
 

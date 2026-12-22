@@ -10,7 +10,7 @@
 
 **Exact changed areas:** `Agents.md`, `eslint.config.js`, root `package.json`, API module/infrastructure/common paths and Vitest config/package script, worker runtime/handler/telemetry paths and Vitest config/package script, web app/auth feature paths, mobile route/auth feature paths and lint script, `scripts/check-architecture.mjs`, `docs/architecture/PROJECT_STRUCTURE.md`, and this plan/status. Existing user changes in `apps/mobile/tsconfig.json` and untracked `apps/mobile/.expo/` were preserved; only Prettier formatting was applied to the tsconfig without restoring the removed include entry.
 
-**Next M1 slice:** authenticated creator onboarding is recorded below. Keep creator profile state `PENDING_VERIFICATION` until approved verification requirements allow activation.
+**Current M1 slice state:** authenticated creator onboarding is now documented as implemented in the section below. This structural-refactor checkpoint is historical; keep creator profile state `PENDING_VERIFICATION` until approved verification requirements allow activation.
 
 ## M1 authenticated creator onboarding
 
@@ -34,7 +34,7 @@
 
 ## M1 first vertical slice — registration and authentication
 
-**Status:** implemented locally; proceed to the next M1 vertical slice. Requirements covered: SRS FR-ACC-01/02/04; LLD §§3, 8.1, 8.4, 12.1.
+**Status:** implemented locally. This is a historical M1 checkpoint; creator onboarding is now recorded as a separate completed local slice below. Requirements covered: SRS FR-ACC-01/02/04; LLD §§3, 8.1, 8.4, 12.1.
 
 **Acceptance criteria and outcome**
 
@@ -53,7 +53,7 @@
 
 **Known boundaries:** no external identity/age provider, age verification, email verification, creator onboarding, or admin auth/MFA was added. OD-04 remains open for provider selection; the 18+ form is a declaration only. Hosted CI/cloud checks were not run.
 
-**Next M1 work:** verification and activation may proceed only after the relevant legal/provider decisions; separate admin authentication/MFA requires the approved OD-15 permission matrix.
+**Later M1 work (historical next-step statement):** verification and activation may proceed only after the relevant legal/provider decisions; separate admin authentication/MFA requires the approved OD-15 permission matrix. Creator onboarding is now implemented at the pending-application boundary above.
 
 ## M0 closure follow-up (2026-12-21)
 

@@ -32,7 +32,7 @@
 - The worker currently has no production business handler registry. Unsupported job types remain visible and safely terminal; add handlers only with their approved feature requirements.
 - At the stabilization checkpoint no additional feature modules existed. The creator module was added in the subsequent onboarding slice; apply the documented module entry-point and dependency rules to future modules.
 
-**Next M1 feature after this stabilization:** authenticated creator onboarding. The pending-application slice is recorded below; identity verification and activation remain gated by the open decisions.
+**Historical next-feature statement (superseded):** authenticated creator onboarding was the next M1 slice after stabilization. The pending-application slice is now implemented and recorded below; identity verification and activation remain gated by the open decisions.
 
 ## M1 authenticated creator onboarding
 
@@ -53,7 +53,7 @@
 - **Database:** no schema change or migration was needed; existing CreatorProfile ownership and handle uniqueness are used.
 - **Unit tests:** workspace suite passed, 52 tests.
 - **API integration:** auth and creator suites passed, 15 tests against the configured project PostgreSQL and Redis. Test-created users were uniquely scoped and cleaned up.
-- **Other checks:** API, domain, API-types and web typechecks passed; lint, architecture check and formatting passed. API/domain and web builds passed in their respective implementation phases. The focused security review found no vulnerabilities.
+- **Other checks:** API, domain, API-types and web typechecks passed; lint, architecture check and formatting passed. API/domain and web builds passed in their respective implementation phases. The focused security review covered the auth/creator route identity, ownership, status, secret, CORS and validation boundaries; it found no vulnerabilities within that scope and is not a complete security audit.
 - **OpenAPI gate:** `pnpm openapi:gate` remains unverified because its recursive `pnpm exec` failed in `apps/api` with `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`; no generated temporary file remained.
 - No Testcontainers, reset, `TRUNCATE`, migration, or `test:constraints` run occurred for this feature.
 
@@ -91,7 +91,7 @@
 
 - User-facing browser and mobile tests exercise rendering/client behavior, while server behavior is covered by actual HTTP/database integration tests. No hosted CI or cloud verification was performed.
 - Strong age or identity verification, email verification, creator capability creation, admin authentication/MFA, and provider integrations are not part of this slice. No identity-provider decision was made.
-- **Next M1 vertical slice:** authenticated creator onboarding that creates a `PENDING_VERIFICATION` creator profile and keeps paid publishing/payout disabled until approved verification requirements are satisfied.
+- **Historical next-slice statement (superseded):** the next M1 vertical slice was authenticated creator onboarding. It now creates a `PENDING_VERIFICATION` creator profile and keeps paid publishing/payout disabled until approved verification requirements are satisfied.
 
 ## M0 closure verification (2026-12-21)
 
@@ -277,7 +277,7 @@ M0 foundation code and configuration were added under `apps/`, `packages/`, `pri
 | Status          | Meaning                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | NOT_IMPLEMENTED | No repository evidence or source document status proves implementation                        |
-| PARTIAL_SPEC    | The requirements exist but an approval/configuration/provider detail is missing               |
+| PARTIAL         | Repository evidence proves a subset; the remaining scope is stated by the record              |
 | DEFERRED        | Explicitly P2 or not launch scope                                                             |
 | GATED           | Wave 3 or another region/legal gate must be approved before implementation/enablement         |
 | DOCUMENTED_ONLY | Design, contract or database artifact exists in source docs; application code is not verified |

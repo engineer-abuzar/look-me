@@ -11,6 +11,8 @@
 - `BLOCKED`: a source open decision prevents a complete implementation.
 - `PARTIAL`: repository evidence proves a subset; the remaining scope is stated in the row or implementation status.
 
+No `PARTIAL_SPEC` status is used; specification gaps with partial implementation evidence are recorded as `PARTIAL`.
+
 No row below is marked fully implemented or complete.
 
 ## 1. Functional requirements
@@ -20,7 +22,7 @@ No row below is marked fully implemented or complete.
 | FR-ACC-01  | W1/P0           | SRS 6.1: one user account; optional creator capability; separate admin identity                      | HLD 2, 6.1-6.2, 9; LLD 3.1, 8.1   | User, CreatorProfile, AdminUser                          | OD-15, OD-30  | PARTIAL         |
 | FR-ACC-02  | W1/P0           | SRS 6.1: authenticate and server-authorize current capability/entitlement                            | HLD 2, 9; LLD 8.1-8.5             | `GET /v1/me`; owner-scoped creator application/status    | OD-04, OD-15  | PARTIAL         |
 | FR-ACC-03  | W1/P0           | SRS 6.1: anonymous browse and sign-in prompt for protected actions                                   | HLD 2, 7.1; LLD 12.1-12.4         | Anon auth levels                                         | OD-01         | NOT_IMPLEMENTED |
-| FR-ACC-04  | W1/P0           | SRS 6.1: registration requires 18+ confirmation                                                      | HLD 9; LLD 3.1, 8.1, 12.1         | User.adultConfirmedAt; POST /auth/register               | OD-01         | PARTIAL_SPEC    |
+| FR-ACC-04  | W1/P0           | SRS 6.1: registration requires 18+ confirmation                                                      | HLD 9; LLD 3.1, 8.1, 12.1         | User.adultConfirmedAt; POST /auth/register               | OD-01         | PARTIAL         |
 | FR-ACC-05  | W1/P0           | SRS 6.1: pending application; verification/KYC still required for paid features                      | HLD 9; LLD 3.1, 7.4, 12.1         | `POST/GET /v1/me/creator`; verification absent           | OD-04         | PARTIAL         |
 | FR-ACC-06  | W1/P0           | SRS 6.1: onboarding collects profile data; Grid/Wishlist management absent                           | HLD 6.1; LLD 3.1                  | CreatorProfile; Grid/Wishlist behavior absent            | None          | PARTIAL         |
 | FR-ACC-07  | W1/P0           | SRS 6.1: follow/unfollow                                                                             | HLD 6.7; LLD 3.1, 12.2            | Follow; follow endpoints                                 | None          | NOT_IMPLEMENTED |
@@ -91,22 +93,22 @@ No row below is marked fully implemented or complete.
 
 ## 2. Nonfunctional requirements
 
-| ID           | Requirement evidence                                                       | LLD / engineering mapping        | Verification / status                       | Blocking decision |
-| ------------ | -------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------- | ----------------- |
-| NFR-SEC-01   | SRS 8: encrypted transport, server-side secrets, data at rest encryption   | HLD 9-10; LLD 8/9; Engineering 8 | Security review and config checks           | OD-05             |
-| NFR-SEC-02   | SRS 8: authorize memberships, media, messages, bookings and admin actions  | LLD 8.2-8.3/9.3/10               | Wrong-role/access/security tests            | OD-15             |
-| NFR-SEC-03   | SRS 8: duplicate/replay/retry protection                                   | LLD 4.2, 6, 7.2                  | Replay/concurrency/job tests                | OD-02             |
-| NFR-PRI-01   | SRS 8: minimum location precision; city/region only                        | HLD 9; LLD 11.2                  | Privacy review/data inspection              | OD-01             |
-| NFR-PRI-02   | SRS 8: retention/deletion policy                                           | LLD 1/16.1                       | Retention implementation and deletion tests | OD-20             |
-| NFR-PERF-01  | SRS 8: 10k MAU/1k peak; API read p95 under 500 ms                          | HLD 10.2; LLD 14.1/14.3          | 1k load test                                | OD-22             |
-| NFR-PERF-02  | SRS 8: asynchronous media processing with state/retry guidance             | HLD 6.4; LLD 9                   | Processing/load tests                       | OD-14             |
-| NFR-AVL-01   | SRS 8: 99.5% overall; 99.9% payment/entitlement                            | HLD 10.2; LLD 14.1               | SLO/monitoring                              | OD-22             |
-| NFR-AVL-02   | SRS 8: RPO 15m/RTO 4h                                                      | HLD 10.1                         | Restore drill                               | OD-05             |
-| NFR-REL-01   | SRS 8: retries never duplicate entitlements/ledger/referrals/notifications | HLD 6.3; LLD 4/6/7               | Replay/property/job tests                   | OD-02             |
-| NFR-OBS-01   | SRS 8: monitor payment, entitlement, media, queue and realtime failures    | HLD 11; LLD 14.1; Engineering 7  | Metrics/alerts/runbooks                     | OD-05             |
-| NFR-ACC-01   | SRS 8: accessible mobile/dashboards; level open                            | Engineering 8/9                  | Accessibility test target                   | OD-21             |
-| NFR-SCALE-01 | SRS 8: independent API/worker scaling; 5 TB/year estimate                  | HLD 10.1/12                      | Deployment/load design                      | OD-05             |
-| NFR-RES-01   | SRS 8: single launch region; multi-region-ready architecture               | HLD 3/10/12; LLD 1               | Region deployment/config test               | OD-01             |
+| ID           | Requirement evidence                                                       | LLD / engineering mapping        | Verification / status                                                                                                                           | Blocking decision |
+| ------------ | -------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| NFR-SEC-01   | SRS 8: encrypted transport, server-side secrets, data at rest encryption   | HLD 9-10; LLD 8/9; Engineering 8 | Security review and config checks                                                                                                               | OD-05             |
+| NFR-SEC-02   | SRS 8: authorize memberships, media, messages, bookings and admin actions  | LLD 8.2-8.3/9.3/10               | Wrong-role/access/security tests                                                                                                                | OD-15             |
+| NFR-SEC-03   | SRS 8: duplicate/replay/retry protection                                   | LLD 4.2, 6, 7.2                  | Replay/concurrency/job tests                                                                                                                    | OD-02             |
+| NFR-PRI-01   | SRS 8: minimum location precision; city/region only                        | HLD 9; LLD 11.2                  | Privacy review/data inspection                                                                                                                  | OD-01             |
+| NFR-PRI-02   | SRS 8: retention/deletion policy                                           | LLD 1/16.1                       | Retention implementation and deletion tests                                                                                                     | OD-20             |
+| NFR-PERF-01  | SRS 8: 10k MAU/1k peak; API read p95 under 500 ms                          | HLD 10.2; LLD 14.1/14.3          | 1k load test                                                                                                                                    | OD-22             |
+| NFR-PERF-02  | SRS 8: asynchronous media processing with state/retry guidance             | HLD 6.4; LLD 9                   | Processing/load tests                                                                                                                           | OD-14             |
+| NFR-AVL-01   | SRS 8: 99.5% overall; 99.9% payment/entitlement                            | HLD 10.2; LLD 14.1               | SLO/monitoring                                                                                                                                  | OD-22             |
+| NFR-AVL-02   | SRS 8: RPO 15m/RTO 4h                                                      | HLD 10.1                         | Restore drill                                                                                                                                   | OD-05             |
+| NFR-REL-01   | SRS 8: retries never duplicate entitlements/ledger/referrals/notifications | HLD 6.3; LLD 4/6/7               | Replay/property/job tests                                                                                                                       | OD-02             |
+| NFR-OBS-01   | SRS 8: monitor payment, entitlement, media, queue and realtime failures    | HLD 11; LLD 14.1; Engineering 7  | PARTIAL: API/worker metrics and runbooks exist; alert-rule configuration and required backlog/outbox/DEAD/ledger-mismatch alerts are incomplete | OD-05             |
+| NFR-ACC-01   | SRS 8: accessible mobile/dashboards; level open                            | Engineering 8/9                  | Accessibility test target                                                                                                                       | OD-21             |
+| NFR-SCALE-01 | SRS 8: independent API/worker scaling; 5 TB/year estimate                  | HLD 10.1/12                      | Deployment/load design                                                                                                                          | OD-05             |
+| NFR-RES-01   | SRS 8: single launch region; multi-region-ready architecture               | HLD 3/10/12; LLD 1               | Region deployment/config test                                                                                                                   | OD-01             |
 
 ## 3. Business invariants
 
@@ -138,12 +140,12 @@ No row below is marked fully implemented or complete.
 | D-07 | SRS 5: responsive creator/admin web, mobile Creator P1                             | M4/M6 work                               | NOT_IMPLEMENTED/GATED |
 | D-08 | SRS 5: messaging, requests, consultation, live, offline by waves                   | M4-M7 sequencing                         | NOT_IMPLEMENTED       |
 | D-09 | SRS 5: fixed creator prices within bounds; follower/member prices; live per-minute | ServiceListing and LiveEvent             | BLOCKED               |
-| D-10 | SRS 5: cancellation/refund policy in 6.7                                           | Order state machines                     | PARTIAL_SPEC          |
+| D-10 | SRS 5: cancellation/refund policy in 6.7                                           | Order state machines                     | PARTIAL               |
 | D-11 | SRS 5: regional, verified, legally gated offline meetings                          | M7 only                                  | GATED                 |
 | D-12 | SRS 5: Wishlist display-only                                                       | WishlistItem                             | NOT_IMPLEMENTED       |
 | D-13 | SRS 5: referral promo credits, hold/cap                                            | Referral state and ledger                | GATED                 |
 | D-14 | SRS 5: allowed recommendation signals and controls                                 | For You implementation                   | GATED                 |
-| D-15 | SRS 5: limits 10 MB/10min/500MB/60m/500/2h                                         | Database and state checks                | PARTIAL_SPEC          |
+| D-15 | SRS 5: limits 10 MB/10min/500MB/60m/500/2h                                         | Database and state checks                | PARTIAL               |
 | D-16 | SRS 5: single launch region, decided after legal review                            | Region configuration                     | BLOCKED               |
 | D-17 | SRS 5: 10k MAU, p95<500ms, 99.5/99.9, RPO/RTO                                      | Operations targets                       | NOT_IMPLEMENTED       |
 | D-18 | SRS 5: report-driven moderation                                                    | Report/ModerationAction workflow         | NOT_IMPLEMENTED       |
@@ -213,19 +215,23 @@ No row below is marked fully implemented or complete.
 | Orders/realtime | ServiceListing, AvailabilitySlot, Booking, Order, CustomRequest, MeetRequest, LiveEvent, SessionParticipant, NotifyMe, Conversation, Message                      | No self-deal, no overlaps, live limits, active participant uniqueness                           | DESIGN_ONLY |
 | Safety/admin    | Report, ModerationAction, Appeal, AuditLog, Referral                                                                                                              | Append-only audit; one appeal/action; report queues                                             | DESIGN_ONLY |
 | Platform        | OutboxEvent, ScheduledJob, WebhookEvent, FeatureFlag, Notification, PushToken, IdempotencyKey                                                                     | Durable outbox/jobs, webhook/provider dedupe, 24h idempotency                                   | DESIGN_ONLY |
-| SQL constraints | `constraints.sql`                                                                                                                                                 | Ledger triggers, append-only triggers, partial indexes, checks, exclusion slots, search indexes | NOT_APPLIED |
+| SQL constraints | `constraints.sql`                                                                                                                                                 | Ledger triggers, append-only triggers, partial indexes, checks, exclusion slots, search indexes | PARTIAL     |
+
+The separate `docs/constraints.sql` artifact is checked in but not applied by the current migration history. Migration evidence is from project migration and rollback-only local checks; this does not establish production database verification.
 
 ## 9. Cross-cutting quality requirements
 
 | Requirement                                                                | Evidence           | Status          |
 | -------------------------------------------------------------------------- | ------------------ | --------------- |
-| Strict TypeScript; no unrestricted `any`; pnpm/Node pinned                 | Engineering 2, 4.2 | NOT_IMPLEMENTED |
-| Controller -> Service -> Repository boundaries                             | Engineering 3      | NOT_IMPLEMENTED |
-| Pure domain package; no I/O or clocks in domain                            | Engineering 3-4    | NOT_IMPLEMENTED |
+| Strict TypeScript; no unrestricted `any`; pnpm/Node pinned                 | Engineering 2, 4.2 | PARTIAL         |
+| Controller -> Service -> Repository boundaries                             | Engineering 3      | PARTIAL         |
+| Pure domain package; no I/O or clocks in domain                            | Engineering 3-4    | PARTIAL         |
+| Import-boundary enforcement                                                | Engineering 3      | PARTIAL         |
+| Architecture cycle checks                                                  | Engineering 3      | PARTIAL         |
 | Ledger writes only through LedgerService                                   | Engineering 4.5    | NOT_IMPLEMENTED |
-| Real PostgreSQL integration and Testcontainers                             | Engineering 6.2    | NOT_IMPLEMENTED |
+| Real PostgreSQL integration and Testcontainers                             | Engineering 6.2    | PARTIAL         |
 | Domain coverage 95%; ledger/membership/payment/webhook/access coverage 90% | Engineering 6.7    | NOT_IMPLEMENTED |
-| Security tests for media replay/revoke and admin wrong roles               | Engineering 6.6    | NOT_IMPLEMENTED |
-| Structured Pino logs, redaction, OTel and metrics                          | Engineering 7      | NOT_IMPLEMENTED |
-| Migration backward compatibility and schema/constraints drift checks       | Engineering 5.3    | NOT_IMPLEMENTED |
+| Security tests for media replay/revoke and admin wrong roles               | Engineering 6.6    | PARTIAL         |
+| Structured Pino logs, redaction, OTel and metrics                          | Engineering 7      | PARTIAL         |
+| Migration backward compatibility and schema/constraints drift checks       | Engineering 5.3    | PARTIAL         |
 | CI eight gates pass before merge                                           | Engineering 5.4    | NOT_IMPLEMENTED |
