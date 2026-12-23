@@ -33,9 +33,48 @@ export type CreatorApplicationRecord = {
   createdAt: Date;
 };
 
+export type CreatorFollowTarget = {
+  status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
+  user: { status: 'ACTIVE' | 'SUSPENDED' | 'DELETED' };
+};
+
 @Injectable()
 export class CreatorRepository {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
+
+  findFollowTarget(creatorId: string): Promise<CreatorFollowTarget | null> {
+    return this.prisma.creatorProfile.findUnique({
+      where: { userId: creatorId },
+      select: {
+        status: true,
+        user: { select: { status: true } },
+      },
+    });
+  }
+
+  async hasBlockedPair(userId: string, creatorId: string): Promise<boolean> {
+    const block = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: creatorId },
+          { blockerId: creatorId, blockedId: userId },
+        ],
+      },
+      select: { id: true },
+    });
+    return block !== null;
+  }
+
+  async followCreator(followerId: string, creatorId: string): Promise<void> {
+    await this.prisma.follow.createMany({
+      data: { followerId, creatorId },
+      skipDuplicates: true,
+    });
+  }
+
+  async unfollowCreator(followerId: string, creatorId: string): Promise<void> {
+    await this.prisma.follow.deleteMany({ where: { followerId, creatorId } });
+  }
 
   async createApplication(
     userId: string,

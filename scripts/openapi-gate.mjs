@@ -45,10 +45,21 @@ for (const [path, baselineMethods] of Object.entries(baseline.paths ?? {})) {
   }
 }
 
-if (JSON.stringify(baseline) !== JSON.stringify(current)) {
+if (canonicalJson(baseline) !== canonicalJson(current)) {
   throw new Error(
     'OpenAPI document differs from committed docs/openapi.json; regenerate and review the diff',
   );
 }
 
 console.log('OpenAPI baseline matches generated API and no baseline paths/operations were removed');
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}

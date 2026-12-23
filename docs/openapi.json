@@ -1,6 +1,19 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/": {
+      "get": {
+        "operationId": "HealthController_getRoot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API is responding"
+          }
+        },
+        "summary": "Confirm the API is responding",
+        "tags": ["system"]
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "HealthController_getHealth",
@@ -10,6 +23,7 @@
             "description": "API health"
           }
         },
+        "summary": "API health",
         "tags": ["system"]
       }
     },
@@ -154,6 +168,24 @@
         "tags": ["Auth"]
       }
     },
+    "/v1/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current user"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the authenticated user",
+        "tags": ["Auth"]
+      }
+    },
     "/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -168,10 +200,13 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "maxLength": 254
                   },
                   "password": {
                     "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
                     "format": "password"
                   },
                   "totpCode": {
@@ -301,24 +336,6 @@
         },
         "summary": "Revoke the administrator session and clear its cookie",
         "tags": ["AdminAuth"]
-      }
-    },
-    "/v1/me": {
-      "get": {
-        "operationId": "AuthController_me",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Current user"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Return the authenticated user",
-        "tags": ["Auth"]
       }
     },
     "/v1/me/creator": {
@@ -500,16 +517,214 @@
         "tags": ["Creator"]
       }
     },
+    "/v1/creators/{id}/follow": {
+      "post": {
+        "operationId": "CreatorController_follow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The authenticated user follows the creator; repeated requests are safe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["creatorId", "following"],
+                  "properties": {
+                    "creatorId": {
+                      "type": "string"
+                    },
+                    "following": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required"
+          },
+          "403": {
+            "description": "Creator is inactive or the users are blocked"
+          },
+          "404": {
+            "description": "Creator profile was not found"
+          },
+          "409": {
+            "description": "Users cannot follow their own creator profile"
+          },
+          "429": {
+            "description": "Too many follow requests"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow an active creator",
+        "tags": ["Creator"]
+      },
+      "delete": {
+        "operationId": "CreatorController_unfollow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The authenticated user no longer follows the creator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["creatorId", "following"],
+                  "properties": {
+                    "creatorId": {
+                      "type": "string"
+                    },
+                    "following": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required"
+          },
+          "429": {
+            "description": "Too many follow requests"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unfollow a creator",
+        "tags": ["Creator"]
+      }
+    },
     "/v1/creator/posts": {
+      "post": {
+        "operationId": "ContentController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["body"],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Public text post published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "creatorId",
+                    "type",
+                    "body",
+                    "access",
+                    "status",
+                    "publishedAt",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "creatorId": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": ["TEXT"]
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "access": {
+                      "type": "string",
+                      "enum": ["PUBLIC"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["PUBLISHED"]
+                    },
+                    "publishedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid text post details"
+          },
+          "403": {
+            "description": "Active creator profile is required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish a public text post",
+        "tags": ["Content"]
+      },
       "get": {
         "operationId": "ContentController_listCreatorPosts",
         "parameters": [
           {
             "name": "cursor",
+            "required": false,
             "in": "query",
             "description": "Post ID cursor for the next page",
-            "required": false,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -536,31 +751,139 @@
                           "createdAt"
                         ],
                         "properties": {
-                          "id": { "type": "string" },
-                          "creatorId": { "type": "string" },
-                          "type": { "type": "string", "enum": ["TEXT"] },
-                          "body": { "type": "string" },
-                          "access": { "type": "string", "enum": ["PUBLIC"] },
-                          "status": { "type": "string", "enum": ["PUBLISHED"] },
-                          "publishedAt": { "type": "string", "format": "date-time" },
-                          "createdAt": { "type": "string", "format": "date-time" }
+                          "id": {
+                            "type": "string"
+                          },
+                          "creatorId": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": ["TEXT"]
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "access": {
+                            "type": "string",
+                            "enum": ["PUBLIC"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["PUBLISHED"]
+                          },
+                          "publishedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
                         },
                         "additionalProperties": false
                       }
                     },
-                    "nextCursor": { "type": "string", "nullable": true }
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
                   },
                   "additionalProperties": false
                 }
               }
             }
           },
-          "401": { "description": "Authentication is required" },
-          "403": { "description": "An active creator profile is required" },
-          "400": { "description": "The post cursor is invalid" }
+          "400": {
+            "description": "The post cursor is invalid"
+          },
+          "401": {
+            "description": "Authentication is required"
+          },
+          "403": {
+            "description": "An active creator profile is required"
+          }
         },
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List the authenticated creator’s published public text posts",
+        "tags": ["Content"]
+      }
+    },
+    "/v1/posts/{postId}": {
+      "get": {
+        "operationId": "ContentController_get",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published public text post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "creatorId",
+                    "type",
+                    "body",
+                    "access",
+                    "status",
+                    "publishedAt",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "creatorId": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": ["TEXT"]
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "access": {
+                      "type": "string",
+                      "enum": ["PUBLIC"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["PUBLISHED"]
+                    },
+                    "publishedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post was not found or is not public"
+          }
+        },
+        "summary": "Retrieve a published public text post",
         "tags": ["Content"]
       }
     }
@@ -574,13 +897,13 @@
   "tags": [],
   "servers": [],
   "components": {
-    "schemas": {},
     "securitySchemes": {
       "creator_admin_session": {
         "type": "apiKey",
         "in": "cookie",
         "name": "creator_admin_session"
       }
-    }
+    },
+    "schemas": {}
   }
 }

@@ -62,6 +62,12 @@ export class AdminAuthController {
     status: 200,
     description: 'Administrator session cookie issued',
     schema: adminSessionSchema,
+    headers: {
+      'Set-Cookie': {
+        description: 'Signed Secure, HttpOnly administrator session; expires after eight hours',
+        schema: { type: 'string' },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: 'Administrator login input is invalid' })
   @ApiResponse({ status: 401, description: 'Administrator credentials or TOTP code are invalid' })

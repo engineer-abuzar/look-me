@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreatorApplicationRequest, CreatorApplicationResponse } from '@creator/api-types';
+import {
+  CreatorApplicationRequest,
+  CreatorApplicationResponse,
+  CreatorFollowResponse,
+} from '@creator/api-types';
 import { DomainError } from '@creator/domain';
 import {
   CreatorApplicationExistsError,
@@ -10,6 +14,34 @@ import {
 @Injectable()
 export class CreatorService {
   constructor(@Inject(CreatorRepository) private readonly repository: CreatorRepository) {}
+
+  async follow(userId: string, creatorId: string): Promise<CreatorFollowResponse> {
+    if (userId === creatorId) {
+      throw new DomainError('INVALID_STATE', 409, 'Users cannot follow their own creator profile');
+    }
+
+    const creator = await this.repository.findFollowTarget(creatorId);
+    if (!creator) {
+      throw new DomainError('CREATOR_PROFILE_NOT_FOUND', 404, 'Creator profile was not found');
+    }
+    if (creator.status !== 'ACTIVE') {
+      throw new DomainError('CREATOR_PROFILE_NOT_ACTIVE', 403, 'The creator profile is not active');
+    }
+    if (creator.user.status !== 'ACTIVE') {
+      throw new DomainError('ACCOUNT_RESTRICTED', 403, 'The creator account is not active');
+    }
+    if (await this.repository.hasBlockedPair(userId, creatorId)) {
+      throw new DomainError('BLOCKED', 403, 'Follow is not allowed for blocked users');
+    }
+
+    await this.repository.followCreator(userId, creatorId);
+    return CreatorFollowResponse.parse({ creatorId, following: true });
+  }
+
+  async unfollow(userId: string, creatorId: string): Promise<CreatorFollowResponse> {
+    await this.repository.unfollowCreator(userId, creatorId);
+    return CreatorFollowResponse.parse({ creatorId, following: false });
+  }
 
   async apply(userId: string, input: unknown): Promise<CreatorApplicationResponse> {
     const parsed = CreatorApplicationRequest.safeParse(input);

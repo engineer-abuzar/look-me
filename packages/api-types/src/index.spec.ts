@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CreatorApplicationRequest,
   CreatorApplicationResponse,
+  CreatorFollowResponse,
   HealthResponse,
   ProblemDetails,
   AdminLoginRequest,
@@ -61,5 +62,13 @@ describe('shared API schemas', () => {
         createdAt: '2026-12-21T00:00:00.000Z',
       }).status,
     ).toBe('PENDING_VERIFICATION');
+  });
+
+  it('validates follow state responses without exposing extra fields', () => {
+    const response = { creatorId: 'creator-1', following: true };
+    expect(CreatorFollowResponse.parse(response)).toEqual(response);
+    expect(CreatorFollowResponse.safeParse({ ...response, followerId: 'user-1' }).success).toBe(
+      false,
+    );
   });
 });

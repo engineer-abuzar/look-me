@@ -94,6 +94,10 @@ export const CreatorApplicationResponse = z.object({
   payoutKycStatus: z.enum(['NOT_STARTED', 'PENDING', 'VERIFIED', 'REJECTED']),
   createdAt: z.iso.datetime(),
 });
+export const CreatorFollowResponse = z
+  .object({ creatorId: z.string(), following: z.boolean() })
+  .strict();
+export type CreatorFollowResponse = z.infer<typeof CreatorFollowResponse>;
 
 export const CreateTextPostRequest = z.object({ body: z.string().trim().min(1) }).strict();
 export type CreateTextPostRequest = z.infer<typeof CreateTextPostRequest>;

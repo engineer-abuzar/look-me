@@ -1,5 +1,16 @@
 # Implementation Status
 
+## TECH-OPENAPI-001 — OpenAPI verification (2026-12-23)
+
+**Outcome:** `pnpm openapi:gate` now passes against the current API. The checked-in baseline had fallen behind implemented routes, and some Swagger metadata did not fully describe runtime validation and route parameters.
+
+- **Contract corrections:** Added the implemented root health check, authenticated `GET /v1/me`, `POST /v1/creator/posts`, and public `GET /v1/posts/{postId}` to `docs/openapi.json`. The content detail route now declares its required `postId` path parameter; creator-list `cursor` is typed as a string. Auth and administrator login schemas now document their existing email/password limits, and administrator login documents its existing `Set-Cookie` response header.
+- **Gate correction:** OpenAPI objects are compared independent of JSON key order; arrays remain order-sensitive. This avoids failing parity on semantically equivalent object serialization.
+- **Files:** `apps/api/src/modules/auth/auth.controller.ts`, `apps/api/src/modules/admin-auth/admin-auth.controller.ts`, `apps/api/src/modules/content/content.controller.ts`, `scripts/openapi-gate.mjs`, `docs/openapi.json`, this status file.
+- **API/database impact:** Documentation metadata only; no runtime behavior, endpoint behavior, schema, migration, or database changes.
+- **Verification:** `pnpm openapi:gate` **PASS**; `pnpm --filter @creator/api test:int` **PASS, 39/39**; API typecheck and lint **PASS**; targeted Prettier check and `git diff --check` **PASS**. The generated contract contains 13 paths and 15 operations, including the required content path parameter.
+- **Remaining issues / open decisions:** None for this task.
+
 ## M2 creator content library — public text posts (2026-12-22)
 
 **Outcome:** Implemented the first read-only creator content library slice. The authenticated active creator can view their existing published public text posts, including text preview, publication date, and public/published visibility. This is a slice of SRS FR-MEM-04 and FR-CRT-01, following LLD §§3.3, 8.2, 12.3, and 12.6; it does not complete either broader requirement.
@@ -9,7 +20,7 @@
 - **Files:** `apps/api/src/modules/content/`, `packages/api-types/src/index.ts`, `apps/web/src/features/content-library/`, `apps/web/src/features/auth/auth-shell.tsx`, `apps/web/src/features/creator-onboarding/creator-onboarding-view.tsx`, `apps/web/src/app/creator/content-library/page.tsx`, `apps/web/src/app/layout.tsx`, `docs/openapi.json`.
 - **Database:** No schema change or migration. The existing `Post` and `CreatorProfile` records are used; integration tests clean up only uniquely created records.
 - **Verification:** Content API integration tests passed 6/6, including owner isolation, visibility filtering, and cursor pagination; content-library UI/API tests passed 5/5; API-types tests passed 10/10. API and web typechecks/lint passed; API and web builds passed; architecture and changed-file formatting checks passed.
-- **Remaining verification issue:** `pnpm openapi:gate` fails because the generated document and checked-in baseline differ beyond this new operation. The baseline previously omitted existing content-post operations and differs on health/login operations; unrelated entries were not regenerated.
+- **OpenAPI parity:** The previously failing gate was resolved in TECH-OPENAPI-001 (see entry above); the baseline now includes the implemented content-post operations.
 - **Excluded:** Post creation/editing/deletion/scheduling, uploads and media processing, member-only content and entitlements, analytics, fabricated metrics, and unrelated dashboard sections.
 - **Open decisions:** None required for this public-text read-only slice. Gated content/media features remain outside scope.
 

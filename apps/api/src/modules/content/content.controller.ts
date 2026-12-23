@@ -1,6 +1,13 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { CreatorTextPostsResponse, TextPostResponse } from '@creator/api-types';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { AccessTokenGuard } from '../auth/index.js';
 import type { AuthenticatedRequest } from '../auth/index.js';
 import { RateLimit } from '../../common/rate-limiting/rate-limit.decorator.js';
@@ -52,7 +59,12 @@ export class ContentController {
   @ApiBearerAuth()
   @RateLimit({ scope: 'creator-post-list', limit: 60, windowSeconds: 60 })
   @ApiOperation({ summary: 'List the authenticated creator’s published public text posts' })
-  @ApiQuery({ name: 'cursor', required: false, description: 'Post ID cursor for the next page' })
+  @ApiQuery({
+    name: 'cursor',
+    required: false,
+    description: 'Post ID cursor for the next page',
+    type: 'string',
+  })
   @ApiResponse({
     status: 200,
     description: 'Published public text posts owned by the authenticated creator',
@@ -78,6 +90,7 @@ export class ContentController {
 
   @Get('posts/:postId')
   @ApiOperation({ summary: 'Retrieve a published public text post' })
+  @ApiParam({ name: 'postId', type: 'string' })
   @ApiResponse({ status: 200, description: 'Published public text post', schema: textPostSchema })
   @ApiResponse({ status: 404, description: 'Post was not found or is not public' })
   get(@Param('postId') postId: string): Promise<TextPostResponse> {

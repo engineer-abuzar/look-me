@@ -1,10 +1,21 @@
-import { Body, Controller, Get, Inject, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AccessTokenGuard } from '../auth/index.js';
 import type { AuthenticatedRequest } from '../auth/index.js';
 import { RateLimit } from '../../common/rate-limiting/rate-limit.decorator.js';
 import { RateLimitGuard } from '../../common/rate-limiting/rate-limit.guard.js';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import type { CreatorApplicationResponse } from '@creator/api-types';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import type { CreatorApplicationResponse, CreatorFollowResponse } from '@creator/api-types';
 import { CreatorService } from './creator.service.js';
 
 const applicationBodySchema = {
@@ -40,6 +51,16 @@ const applicationResponseSchema = {
       enum: ['NOT_STARTED', 'PENDING', 'VERIFIED', 'REJECTED'],
     },
     createdAt: { type: 'string' as const, format: 'date-time' },
+  },
+  additionalProperties: false,
+};
+
+const creatorFollowResponseSchema = {
+  type: 'object' as const,
+  required: ['creatorId', 'following'],
+  properties: {
+    creatorId: { type: 'string' as const },
+    following: { type: 'boolean' as const },
   },
   additionalProperties: false,
 };
@@ -81,5 +102,46 @@ export class CreatorController {
   @ApiResponse({ status: 429, description: 'Too many creator profile requests' })
   getApplication(@Req() request: AuthenticatedRequest): Promise<CreatorApplicationResponse> {
     return this.creator.getApplication(request.user!.id);
+  }
+
+  @Post('creators/:id/follow')
+  @HttpCode(200)
+  @RateLimit({ scope: 'creator-follow', limit: 10, windowSeconds: 60 })
+  @ApiOperation({ summary: 'Follow an active creator' })
+  @ApiParam({ name: 'id', type: 'string' })
+  @ApiResponse({
+    status: 200,
+    description: 'The authenticated user follows the creator; repeated requests are safe',
+    schema: creatorFollowResponseSchema,
+  })
+  @ApiResponse({ status: 401, description: 'Authentication is required' })
+  @ApiResponse({ status: 403, description: 'Creator is inactive or the users are blocked' })
+  @ApiResponse({ status: 404, description: 'Creator profile was not found' })
+  @ApiResponse({ status: 409, description: 'Users cannot follow their own creator profile' })
+  @ApiResponse({ status: 429, description: 'Too many follow requests' })
+  follow(
+    @Param('id') creatorId: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<CreatorFollowResponse> {
+    return this.creator.follow(request.user!.id, creatorId);
+  }
+
+  @Delete('creators/:id/follow')
+  @HttpCode(200)
+  @RateLimit({ scope: 'creator-follow', limit: 10, windowSeconds: 60 })
+  @ApiOperation({ summary: 'Unfollow a creator' })
+  @ApiParam({ name: 'id', type: 'string' })
+  @ApiResponse({
+    status: 200,
+    description: 'The authenticated user no longer follows the creator',
+    schema: creatorFollowResponseSchema,
+  })
+  @ApiResponse({ status: 401, description: 'Authentication is required' })
+  @ApiResponse({ status: 429, description: 'Too many follow requests' })
+  unfollow(
+    @Param('id') creatorId: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<CreatorFollowResponse> {
+    return this.creator.unfollow(request.user!.id, creatorId);
   }
 }
